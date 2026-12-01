@@ -61,7 +61,7 @@
     "jest-expo": "~57.0.5",
     "postcss": "8.5.19",
     "typescript": "^6.0.3",
-    "vite-plus": "1.0.0"
+    "vite-plus": "1.5.1"
   },
   "packageManager": "pnpm@10.29.3",
   "pnpm": {
