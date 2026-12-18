@@ -7,6 +7,7 @@ module.exports = {
   preset: 'jest-expo',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testMatch: ['**/__tests__/**/*.test.ts?(x)'],
+  modulePathIgnorePatterns: ['<rootDir>/.agent-tmp/', '<rootDir>/dist/'],
   moduleNameMapper: {
     '^.+\\.css$': '<rootDir>/__mocks__/styleMock.js',
   },

@@ -155,7 +155,7 @@ describe('TodayRoute', () => {
       expect.objectContaining({ day: DAY }),
     )
     expect(await screen.findByTestId('today-toast')).toBeTruthy()
-    fireEvent.press(screen.getByRole('button', { name: 'تراجع' }))
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'تراجع' })))
     expect(toggle).toHaveBeenLastCalledWith(DAY, 'fajr', false)
     await waitFor(() => expect(screen.queryByTestId('today-toast')).toBeNull())
   })

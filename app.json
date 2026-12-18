@@ -54,6 +54,7 @@
       "./plugins/withNabdAlarms",
       "./plugins/withNabdBackup",
       "./plugins/withNabdReleaseSigning",
+      "./plugins/withNabdWindowsCmake",
       [
         "expo-audio",
         {
@@ -62,7 +63,9 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-status-bar",
+      "expo-asset"
     ],
     "android": {
       "package": "com.nabd.app",
