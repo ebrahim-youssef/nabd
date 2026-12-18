@@ -107,6 +107,7 @@ describe('SettingsRoute', () => {
   })
   it('writes the selected theme and opens the level page', async () => {
     render(<SettingsRoute />)
+    await act(async () => {})
     await waitForSettingsLoaded()
     fireEvent.press(screen.getByRole('radio', { name: 'ليلي' }))
     expect(mockWrite).toHaveBeenCalledWith('theme', 'dark', expect.any(Number))
@@ -192,6 +193,7 @@ describe('SettingsRoute', () => {
     mockRead.mockResolvedValue(null)
     mockWrite.mockRejectedValueOnce(cause)
     render(<SettingsRoute />)
+    await act(async () => {})
     await waitForSettingsLoaded()
     fireEvent.press(screen.getByTestId('settings-method-row'))
     fireEvent.press(screen.getByRole('radio', { name: 'الهيئة المصرية العامة للمساحة' }))
@@ -219,6 +221,7 @@ describe('SettingsRoute', () => {
       steps.push('refreshed')
     })
     render(<SettingsRoute />)
+    await act(async () => {})
     await waitForSettingsLoaded()
     fireEvent.press(screen.getByTestId('settings-method-row'))
     fireEvent.press(screen.getByRole('radio', { name: 'الهيئة المصرية العامة للمساحة' }))

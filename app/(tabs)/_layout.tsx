@@ -40,7 +40,20 @@ function TabsContent() {
         backBehavior="history"
         screenOptions={{ headerShown: false }}
         tabBar={() => <BottomNav isVisible={isOnboardingComplete} />}
-      />
+      >
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="today" />
+        <Tabs.Screen name="adhkar" />
+        <Tabs.Screen name="more" />
+        <Tabs.Screen name="backup" />
+        <Tabs.Screen name="level" />
+        <Tabs.Screen name="libraries" />
+        <Tabs.Screen name="niyyat" />
+        <Tabs.Screen name="prayer-times" />
+        <Tabs.Screen name="qada" />
+        <Tabs.Screen name="settings" />
+        <Tabs.Screen name="stats" />
+      </Tabs>
       <CompletionCelebration />
     </ToastProvider>
   )

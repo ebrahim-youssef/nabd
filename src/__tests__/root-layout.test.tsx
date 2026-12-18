@@ -119,6 +119,7 @@ jest.mock('nativewind', () => ({
 }))
 
 jest.mock('expo-status-bar', () => ({
+  ...jest.requireActual('expo-status-bar'),
   StatusBar: mockStatusBar,
 }))
 
@@ -153,7 +154,7 @@ describe('native root layout', () => {
     async (colorScheme, style) => {
       mockNativeWindState.colorScheme = colorScheme
 
-      renderRouter('./app')
+      await renderRouter('./app')
 
       await waitFor(() => {
         expect(mockStatusBar).toHaveBeenLastCalledWith(
@@ -165,7 +166,7 @@ describe('native root layout', () => {
   )
 
   it('keeps the root navigator visible while tabs wait for SQLite, then renders home', async () => {
-    const router = renderRouter('./app')
+    const router = await renderRouter('./app')
 
     expect(router.getRouterState()).toBeDefined()
     expect(screen.getByTestId('database-loading')).toBeTruthy()
@@ -183,7 +184,7 @@ describe('native root layout', () => {
 
   it('shows the Arabic error screen, then retries migration on a fresh provider', async () => {
     mockSQLiteState.shouldFail = true
-    renderRouter('./app')
+    await renderRouter('./app')
 
     await act(async () => {
       await resolveDatabase()

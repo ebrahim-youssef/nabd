@@ -88,7 +88,9 @@ describe('CompletionCelebration', () => {
 
   it('shares the celebration text', async () => {
     mockProgress = { done: 2, required: 2 }
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction })
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: Share.sharedAction, activityType: undefined })
     render(<CompletionCelebration />)
     await waitFor(() => expect(screen.getByText(WIRD_COPY.celebrationShare)).toBeTruthy(), {
       timeout: 5000,
