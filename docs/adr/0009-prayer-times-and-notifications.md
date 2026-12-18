@@ -36,13 +36,13 @@ offline-first PWA with no backend of its own beyond Supabase.
 
 ### Iqamah offsets (fixed constants for now)
 
-| صلاة   | إقامة بعد الأذان |
-| ------ | ---------------- |
-| الفجر  | ١٥ دقيقة         |
-| الظهر  | ١٥ دقيقة         |
-| العصر  | ١٥ دقيقة         |
-| المغرب | ١٠ دقائق         |
-| العشاء | ١٥ دقيقة         |
+| صلاة    | إقامة بعد الأذان |
+| ------ | --------------- |
+| الفجر  | ١٥ دقيقة        |
+| الظهر  | ١٥ دقيقة        |
+| العصر  | ١٥ دقيقة        |
+| المغرب | ١٠ دقائق        |
+| العشاء | ١٥ دقيقة        |
 
 ### Notifications — three moments, honest platform limits
 
