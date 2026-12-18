@@ -55,6 +55,7 @@
       "./plugins/withNabdBackup",
       "./plugins/withNabdReleaseSigning",
       "./plugins/withNabdWindowsCmake",
+      "./plugins/withNabdProguardRules",
       [
         "expo-audio",
         {
