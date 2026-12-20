@@ -17,7 +17,7 @@ countdown channel, not run before) now pass.
 | 1.2 | 36     | pass        | Permissions step, no early error, no bottom navigation                                   |
 | 1.3 | 36     | pass        | Denied notifications explained, can continue                                             |
 | 1.4 | 36     | pass        | Times on Home, 12-hour format                                                            |
-| 1.5 | 36     | pass        | System dialog, then "حماية التنبيهات مفعّلة." on the step                                |
+| 1.5 | 36     | pass        | System dialog, then "حماية التنبيهات مفعّلة." on the step                                 |
 | 1.6 | 36     | pass        | Restarts onboarding                                                                      |
 | 1.7 | 36     | pass        | Home opens directly with the chosen level                                                |
 | 2.1 | 36, 34 | pass        | Before-alert on time with its own sound, screen off                                      |
@@ -31,18 +31,18 @@ countdown channel, not run before) now pass.
 | 2.9 | 36     | pass        | One preview at a time, stop works, nothing plays on silent (N2)                          |
 | 3.1 | 36     | pass        | Silent ongoing notification                                                              |
 | 3.2 | 36     | pass        | Chronometer ticks, no sound or vibration                                                 |
-| 3.3 | 36     | pass        | "أذّن المغرب" counting up, then the next prayer after 30 minutes                         |
+| 3.3 | 36     | pass        | "أذّن المغرب" counting up, then the next prayer after 30 minutes                          |
 | 3.4 | 36     | pass        | Arabic Hijri month and القاهرة                                                           |
 | 3.5 | 36     | pass        | Airplane mode, killed and reopened: city label kept                                      |
 | 3.6 | 36     | pass        | Back about 2 minutes after reboot without opening the app                                |
-| 3.7 | 36     | pass        | Blocked channel: "العدّ التنازلي متوقف من إعدادات الإشعارات في الهاتف."                  |
+| 3.7 | 36     | pass        | Blocked channel: "العدّ التنازلي متوقف من إعدادات الإشعارات في الهاتف."                    |
 | 3.8 | 36     | pass        | Removed and stays gone after a clock jump and a kill                                     |
 | 4.1 | 36     | pass        | GPS off: message and action open the turn-on-location dialog                             |
 | 4.2 | 36     | pass        | Revoked: retry asks again, then blocked message, action opens app settings               |
 | 4.3 | 36     | pass        | Alexandria after relaunch: times and city updated (N3)                                   |
 | 4.4 | 36     | pass        | Airplane mode: cached times still show                                                   |
 | 5.1 | 36     | pass        | Exemption removed: "تفعيل الحماية"                                                       |
-| 5.2 | 36     | pass        | After allowing: "حماية التنبيهات مفعّلة."                                                |
+| 5.2 | 36     | pass        | After allowing: "حماية التنبيهات مفعّلة."                                                 |
 | 5.3 | 36     | pass (emu)  | Forced deep Doze: before-alert on time                                                   |
 | 6.1 | 36     | pass        | Two days of checks in stats and history                                                  |
 | 6.2 | 36     | pass        | Today kept 23 items, next day 13                                                         |
@@ -103,7 +103,7 @@ says otherwise.
 | 2.9 | pass          | One preview at a time, stop works, nothing plays with the ringer silent                           |
 | 3.1 | pass (F10)    | Silent ongoing notification (importance low, ONLY_ALERT_ONCE)                                     |
 | 3.2 | pass (F11)    | Header chronometer ticks; body text only updates every 15 minutes                                 |
-| 3.3 | pass          | "أذّن العصر منذ دقيقة", then the next prayer after 30 minutes                                     |
+| 3.3 | pass          | "أذّن العصر منذ دقيقة", then the next prayer after 30 minutes                                      |
 | 3.4 | pass          | القاهرة                                                                                           |
 | 3.5 | pass          | Airplane mode, killed and reopened: city label kept                                               |
 | 3.6 | pass (F12)    | Back 13 minutes after reboot without opening the app                                              |
@@ -114,14 +114,14 @@ says otherwise.
 | 4.3 | pass          | Moved to Alexandria: times and countdown city updated                                             |
 | 4.4 | pass          | Airplane mode and GPS off: cached times still show                                                |
 | 5.1 | pass          | Exemption removed: Settings shows "تفعيل الحماية"                                                 |
-| 5.2 | pass          | After allowing: "حماية التنبيهات مفعّلة"                                                          |
+| 5.2 | pass          | After allowing: "حماية التنبيهات مفعّلة"                                                           |
 | 5.3 | pass (emu)    | Forced deep Doze, unplugged, screen off: Fajr before-alert on time with sound                     |
 | 6.1 | pass          | Two days of checks: week chart and month total (٥/٨٢)                                             |
 | 6.2 | pass (F14)    | Level changed: today kept 23 items, next day 13                                                   |
 | 6.3 | pass          | Share sheet with `nabd-backup-2026-10-21.json`                                                    |
 | 6.4 | pass (F15)    | Reinstall, restore from welcome: preview counts, then history, alarms and countdown back          |
 | 6.5 | pass (F16)    | Same file again: 0 new rows, still 5 entries, device theme kept                                   |
-| 6.6 | pass          | Non-backup file: "هذا الملف ليس نسخة احتياطية من نبض، اختر ملفًا آخر."                            |
+| 6.6 | pass          | Non-backup file: "هذا الملف ليس نسخة احتياطية من نبض، اختر ملفًا آخر."                             |
 | 7.1 | pass          | Light, dark and system all applied at once                                                        |
 | 7.2 | pass with F7  | RTL correct on every screen checked; counter badges clipped                                       |
 | 7.3 | pass (F17)    | Celebration after the last counter; share opens the share sheet                                   |

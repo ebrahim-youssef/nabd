@@ -2,7 +2,7 @@
   "expo": {
     "name": "نبض",
     "slug": "nabd",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "nabd",
@@ -54,6 +54,8 @@
       "./plugins/withNabdAlarms",
       "./plugins/withNabdBackup",
       "./plugins/withNabdReleaseSigning",
+      "./plugins/withNabdWindowsCmake",
+      "./plugins/withNabdProguardRules",
       [
         "expo-audio",
         {
@@ -62,11 +64,13 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-status-bar",
+      "expo-asset"
     ],
     "android": {
       "package": "com.nabd.app",
-      "versionCode": 12,
+      "versionCode": 13,
       "allowBackup": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

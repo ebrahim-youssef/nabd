@@ -299,7 +299,9 @@ describe('StatsRoute', () => {
   })
 
   it('exports the week and month through the existing share action', async () => {
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction })
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: Share.sharedAction, activityType: undefined })
     render(<StatsRoute />)
     await waitFor(() => expect(screen.getByText('تصدير آخر أسبوع')).toBeTruthy(), { timeout: 5000 })
     fireEvent.press(screen.getByText('تصدير آخر أسبوع'))

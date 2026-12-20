@@ -72,7 +72,7 @@ function RouterTestWrapper({ children }: { children: ReactNode }) {
 
 describe('BottomNav router integration', () => {
   it('keeps tab navigation working and returns to the visited parent on back', async () => {
-    const router = renderRouter(
+    const router = await renderRouter(
       {
         _layout: RootLayout,
         '(tabs)/_layout': TabsLayout,
@@ -86,15 +86,15 @@ describe('BottomNav router integration', () => {
     )
     fireEvent.press(screen.getByTestId('nav-more'))
     await waitFor(() => expect(router.getPathname()).toBe('/more'))
-    testRouter.push('/stats')
-    testRouter.back('/more')
-    testRouter.push('/settings')
-    testRouter.push('/level')
-    testRouter.back('/settings')
+    await testRouter.push('/stats')
+    await testRouter.back('/more')
+    await testRouter.push('/settings')
+    await testRouter.push('/level')
+    await testRouter.back('/settings')
   })
 
   it('navigates from Home directly to Today for the current wird day', async () => {
-    const router = renderRouter(
+    const router = await renderRouter(
       {
         _layout: RootLayout,
         '(tabs)/_layout': TabsLayout,

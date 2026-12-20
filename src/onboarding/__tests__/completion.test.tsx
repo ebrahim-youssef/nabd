@@ -10,9 +10,10 @@ jest.mock('../../wird/CompletionCelebration', () => ({ CompletionCelebration: ()
 jest.mock('expo-router', () => {
   const React = require('react') as typeof import('react')
 
-  return {
-    Tabs: ({ tabBar }: { tabBar: () => React.ReactNode }) => tabBar(),
-  }
+  const Tabs = ({ tabBar }: { tabBar: () => React.ReactNode }) => tabBar()
+  Tabs.Screen = () => null
+
+  return { Tabs }
 })
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: jest.fn() }))
 jest.mock('nativewind', () => ({

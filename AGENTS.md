@@ -88,3 +88,10 @@ code around.
   into slices keeps each slice as its own Conventional-Commits commit on that branch, and the whole
   ticket merges in a single PR using a normal merge commit through `gh pr merge --merge`, never
   rebase or squash. See the 2026-08-28 amendment in `docs/adr/0003-branching-and-environments.md`.
+- **Release builds are minified; verify on a device.** Since Expo SDK 58, release builds run R8
+  in full mode. A library that creates classes by reflection without keep rules passes every JS
+  gate and the build, then crashes only on a device (WorkManager did, fixed in
+  `plugins/withNabdProguardRules.cjs`). After any dependency upgrade, install the signed release
+  APK on an emulator before merging.
+- **Every tab route is listed in `app/(tabs)/_layout.tsx`.** Under SDK 58 a route file in
+  `app/(tabs)/` that has no `<Tabs.Screen>` entry does not render. Add the entry with the file.
