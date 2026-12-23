@@ -3,6 +3,8 @@
 - **Status:** accepted
 - **Status note:** Its SPA and legacy-client durability scope is superseded by
   [ADR-0017](./0017-native-only.md); native durability and backup requirements remain.
+  Its export-and-import-before-Play rule is superseded by
+  [ADR-0023](./0023-no-in-app-backup-before-play.md); Android backup (option 2) remains.
 - **Date:** 2026-08-28
 - **Revised:** 2026-08-28
 
