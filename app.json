@@ -33,6 +33,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/notification-icon.png",
           "sounds": [
             "./assets/sounds/adhan_fajr.mp3",
             "./assets/sounds/adhan.mp3",

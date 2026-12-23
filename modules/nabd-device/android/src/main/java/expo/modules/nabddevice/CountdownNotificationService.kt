@@ -98,7 +98,7 @@ object CountdownNotificationService {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     val builder = NotificationCompat.Builder(context, COUNTDOWN_CHANNEL_ID)
-      .setSmallIcon(context.applicationInfo.icon)
+      .setSmallIcon(R.drawable.ic_stat_nabd)
       .setOngoing(true)
       // Channels set importance from Android 8; before that the builder priority applies.
       .setPriority(NotificationCompat.PRIORITY_LOW)

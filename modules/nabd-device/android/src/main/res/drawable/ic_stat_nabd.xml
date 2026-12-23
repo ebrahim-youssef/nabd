@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar small icon: white silhouette on transparent, as Android requires. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12.00,3.57 L14.48,6.05 L17.95,6.05 L17.95,9.52 L20.43,12.00 L17.95,14.48 L17.95,17.95 L14.48,17.95 L12.00,20.43 L9.52,17.95 L6.05,17.95 L6.05,14.48 L3.57,12.00 L6.05,9.52 L6.05,6.05 L9.52,6.05 Z M2.64,13.21 L6.95,13.21 L8.25,11.54 L11.94,18.12 L15.65,11.50 L17.10,13.21 L21.39,13.21 L21.39,11.41 L17.94,11.41 L15.35,8.35 L11.94,14.44 L8.50,8.30 L6.07,11.41 L2.64,11.41 Z" />
+</vector>
