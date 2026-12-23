@@ -29,6 +29,11 @@ describe('computeDailyItemState', () => {
     })
     expect(computeDailyItemState(0, 25, true, 10)).toEqual({
       target: 25,
+      count: 25,
+      done: true,
+    })
+    expect(computeDailyItemState(0, 25, undefined, 10)).toEqual({
+      target: 25,
       count: 0,
       done: false,
     })
@@ -73,6 +78,10 @@ describe('computeDailyItemState', () => {
   it('defaults to 0 count when wird item is not done and no local tap count is present', () => {
     const res = computeDailyItemState(undefined, 50, false, 10)
     expect(res).toEqual({ target: 50, count: 0, done: false })
+  })
+
+  it('shows a partly counted item as done when its wird item is done', () => {
+    expect(computeDailyItemState(25, 50, true, 10)).toEqual({ target: 50, count: 50, done: true })
   })
 
   it('uses local tap count when present and calculates done status against live target', () => {

@@ -7,6 +7,7 @@ export const TODAY_COPY = {
   until: 'حتى',
   recorded: 'سُجّل',
   loadFailed: 'تعذّر تحميل اليوم. حاول مرة أخرى.',
+  refreshFailed: 'تعذّر تحديث القائمة. حاول مرة أخرى.',
   retry: 'إعادة المحاولة',
   unavailable: 'لا توجد خطة لهذا اليوم.',
   saveFailed: (label: string) => `تعذّر حفظ ${label}. حاول مرة أخرى.`,

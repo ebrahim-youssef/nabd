@@ -13,13 +13,25 @@ const mockChecklist = { isLoading: false, areas: [] as ChecklistAreaView[], refr
 const mockUseFocusEffect = jest.fn()
 const mockDatabase = {}
 const mockRepository = {
-  completeLinkedWirdItem: jest.fn<Promise<Result<WirdEntry | null>>, [string, string, number]>(),
+  completeLinkedWirdItem: jest.fn<
+    Promise<Result<WirdEntry | null>>,
+    [string, string, number, number?]
+  >(),
+  loadDailyCounts: jest.fn<Promise<Result<Record<string, number>>>, [string]>(),
+  saveDailyCount: jest.fn<Promise<Result<null>>, [string, string, number, number]>(),
+  resetDailyCount: jest.fn<Promise<Result<null>>, [string, string]>(),
 }
 jest.mock('../../day-plan/WirdTodayProvider', () => ({ useWirdToday: () => mockToday }))
 jest.mock('../../wird/useWirdChecklist', () => ({ useWirdChecklist: () => mockChecklist }))
-jest.mock('expo-router', () => ({
-  useFocusEffect: (...args: unknown[]) => mockUseFocusEffect(...args),
-}))
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react')
+  return {
+    useFocusEffect: (callback: () => void) => {
+      mockUseFocusEffect(callback)
+      useEffect(callback, [callback])
+    },
+  }
+})
 jest.mock('../../counter/db', () => ({ createDhikrCompletionRepository: () => mockRepository }))
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDatabase }))
 
@@ -38,6 +50,13 @@ function state(result: ReturnType<typeof useDailyAdhkarProgress>) {
   const linked = result.checklistItems.get(item.id)
   return computeDailyItemState(result.counts[item.id], linked?.target, linked?.done, item.repeat)
 }
+async function renderProgress() {
+  const view = renderHook((_: { tick: number }) => useDailyAdhkarProgress(), {
+    initialProps: { tick: 0 },
+  })
+  await act(async () => undefined)
+  return view
+}
 function press(result: ReturnType<typeof useDailyAdhkarProgress>) {
   return result.tap(item, result.checklistItems.get(item.id))
 }
@@ -54,6 +73,12 @@ describe('daily reader progress', () => {
     mockUseFocusEffect.mockReset()
     mockRepository.completeLinkedWirdItem.mockReset()
     mockRepository.completeLinkedWirdItem.mockResolvedValue({ ok: true, value: null })
+    mockRepository.loadDailyCounts.mockReset()
+    mockRepository.loadDailyCounts.mockResolvedValue({ ok: true, value: {} })
+    mockRepository.saveDailyCount.mockReset()
+    mockRepository.saveDailyCount.mockResolvedValue({ ok: true, value: null })
+    mockRepository.resetDailyCount.mockReset()
+    mockRepository.resetDailyCount.mockResolvedValue({ ok: true, value: null })
   })
   afterEach(() => jest.useRealTimers())
 
@@ -66,7 +91,7 @@ describe('daily reader progress', () => {
     async (completion, calls) => {
       setItem(1)
       mockRepository.completeLinkedWirdItem.mockResolvedValue(completion)
-      const { result } = renderHook(() => useDailyAdhkarProgress())
+      const { result } = await renderProgress()
       await act(async () => {
         await press(result.current)
       })
@@ -76,7 +101,7 @@ describe('daily reader progress', () => {
 
   it('increments to the live wird target, caps, and completes the linked item once', async () => {
     setItem(3)
-    const { result } = renderHook(() => useDailyAdhkarProgress())
+    const { result } = await renderProgress()
     await act(async () => {
       await press(result.current)
     })
@@ -103,7 +128,7 @@ describe('daily reader progress', () => {
           error: 'write failed',
         })
       else mockRepository.completeLinkedWirdItem.mockRejectedValueOnce(new Error('write failed'))
-      const { result } = renderHook(() => useDailyAdhkarProgress())
+      const { result } = await renderProgress()
       await act(async () => {
         await press(result.current)
       })
@@ -125,7 +150,7 @@ describe('daily reader progress', () => {
         resolveCompletion = resolve
       }),
     )
-    const { result } = renderHook(() => useDailyAdhkarProgress())
+    const { result } = await renderProgress()
     await act(async () => {
       void press(result.current)
       await Promise.resolve()
@@ -141,9 +166,7 @@ describe('daily reader progress', () => {
 
   it('keeps the previous wird day after midnight and resets when it advances at Fajr', async () => {
     setItem(3)
-    const view = renderHook((_: { tick: number }) => useDailyAdhkarProgress(), {
-      initialProps: { tick: 0 },
-    })
+    const view = await renderProgress()
     await act(async () => {
       await press(view.result.current)
     })
@@ -163,7 +186,7 @@ describe('daily reader progress', () => {
         rejectFirst = reject
       }),
     )
-    const { result } = renderHook(() => useDailyAdhkarProgress())
+    const { result } = await renderProgress()
     await act(async () => {
       void press(result.current)
       await Promise.resolve()
@@ -183,7 +206,7 @@ describe('daily reader progress', () => {
   })
 
   it('falls back to the content repeat when the linked item is unavailable', async () => {
-    const { result } = renderHook(() => useDailyAdhkarProgress())
+    const { result } = await renderProgress()
     await act(async () => {
       await press(result.current)
     })
@@ -191,19 +214,17 @@ describe('daily reader progress', () => {
     expect(mockRepository.completeLinkedWirdItem).not.toHaveBeenCalled()
   })
 
-  it('lets a local reset override linked completion without deleting it', () => {
+  it('lets a local reset override linked completion without deleting it', async () => {
     setItem(3, true)
-    const { result } = renderHook(() => useDailyAdhkarProgress())
+    const { result } = await renderProgress()
     expect(state(result.current).count).toBe(3)
     act(() => result.current.reset(item.id))
-    expect(state(result.current).count).toBe(0)
+    expect(result.current.getItemState(item)).toMatchObject({ count: 0, done: false })
     expect(mockRepository.completeLinkedWirdItem).not.toHaveBeenCalled()
   })
 
   it('resets in-memory counts and refreshes the checklist after a new day gains focus', async () => {
-    const view = renderHook((_: { tick: number }) => useDailyAdhkarProgress(), {
-      initialProps: { tick: 0 },
-    })
+    const view = await renderProgress()
     await act(async () => {
       await press(view.result.current)
     })

@@ -2,7 +2,7 @@
   "expo": {
     "name": "نبض",
     "slug": "nabd",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "nabd",
@@ -33,6 +33,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/notification-icon.png",
           "sounds": [
             "./assets/sounds/adhan_fajr.mp3",
             "./assets/sounds/adhan.mp3",
@@ -70,7 +71,7 @@
     ],
     "android": {
       "package": "com.nabd.app",
-      "versionCode": 13,
+      "versionCode": 14,
       "allowBackup": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

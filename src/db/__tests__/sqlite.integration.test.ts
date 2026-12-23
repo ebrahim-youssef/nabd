@@ -7,6 +7,7 @@ import { WIRD_LEVELS } from '../../content/levels'
 
 import { createOnboardingRepository, type OnboardingDatabase } from '../../onboarding/db'
 import { migrateDatabase, type MigrationDatabase } from '../database'
+import { CURRENT_SCHEMA_VERSION } from '../schemaVersion'
 
 type SqlValue = string | number | null
 
@@ -90,7 +91,7 @@ describe('native SQLite persistence integration', () => {
     }
   })
 
-  it('migrates version four data to version five without changing existing entries', async () => {
+  it('migrates version four data to the current schema without changing existing entries', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'nabd-v4-migration-'))
     const connection = new DatabaseSync(join(directory, 'nabd.db'))
     try {
@@ -132,7 +133,9 @@ describe('native SQLite persistence integration', () => {
         .run('nabd:theme', 'dark', 104)
       connection.exec('DROP TABLE wird_actions; UPDATE schema_version SET version = 4 WHERE id = 1')
 
-      await expect(migrateDatabase(database as MigrationDatabase)).resolves.toBe(5)
+      await expect(migrateDatabase(database as MigrationDatabase)).resolves.toBe(
+        CURRENT_SCHEMA_VERSION,
+      )
       expect(
         connection
           .prepare('PRAGMA table_info(wird_entries)')

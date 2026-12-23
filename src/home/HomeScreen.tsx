@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -17,14 +17,16 @@ import { ChecklistRow } from '../ui/ChecklistRow'
 import { DailyLines } from '../ui/DailyLines'
 import { HeroHeader } from '../ui/HeroHeader'
 import { ProgressBar } from '../ui/ProgressBar'
+import { RefreshErrorBanner } from '../ui/RefreshErrorBanner'
 import { Tile } from '../ui/Tile'
 import { Toast } from '../ui/Toast'
+import { useAutoDismiss } from '../ui/useAutoDismiss'
 import type { DayPlan, DayPlanItem, DayPlanTimedAct } from '../day-plan/types'
 import { HOME_COPY } from './copy'
 import { useHomeDayPlan } from './useHomeDayPlan'
 
 type OpenSheet = 'unrecorded' | 'any-time' | null
-type ToastRecord = { item: DayPlanItem; sheet: OpenSheet; saved: boolean }
+type ToastRecord = { item: DayPlanItem; sheet: OpenSheet; saved: boolean; sequence: number }
 
 export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
   const home = useHomeDayPlan(persisted)
@@ -36,17 +38,33 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
   const router = useRouter()
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null)
   const [toastRecord, setToastRecord] = useState<ToastRecord | null>(null)
+  const sheetGeneration = useRef(0)
+  const writeSequence = useRef(0)
+  useAutoDismiss(toastRecord, setToastRecord)
   const currentBlock = plan.currentBlock ?? plan.nextBlock
   const dateLabel = formatHeaderDate(home.day, plan.header?.mode)
+  const refreshErrorBanner = home.hasRefreshError ? (
+    <RefreshErrorBanner
+      message={HOME_COPY.refreshFailed}
+      onRetry={home.refresh}
+      retryLabel={HOME_COPY.retry}
+    />
+  ) : null
   const unrecordedGroups = home.status === 'ready' ? buildUnrecordedGroups(plan) : []
 
   const record = async (item: DayPlanItem, done: boolean, sheet: OpenSheet = null) => {
+    const generation = sheetGeneration.current
+    writeSequence.current += 1
+    const sequence = writeSequence.current
     const wasSaved = await toggle(home.day, item.id, done, item.done)
+    const sheetClosed = sheet !== null && generation !== sheetGeneration.current
     if (!wasSaved) {
-      setToastRecord({ item, sheet, saved: false })
+      setToastRecord({ item, sheet: sheetClosed ? null : sheet, saved: false, sequence })
       return
     }
-    setToastRecord(done ? { item, sheet, saved: true } : null)
+    // Tick order decides: a late success or clear never replaces the toast of a newer tick.
+    const next = done && !sheetClosed ? { item, sheet, saved: true, sequence } : null
+    setToastRecord((current) => (current && current.sequence > sequence ? current : next))
   }
   const getOnToggle = useChecklistCallbacks<Exclude<OpenSheet, null>>((item, sheet) => {
     void record(item, !getOptimisticDone(home.day, item.id, item.done), sheet)
@@ -54,12 +72,29 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
 
   const undo = async () => {
     if (!toastRecord?.saved) return
+    const generation = sheetGeneration.current
     const wasSaved = await toggle(home.day, toastRecord.item.id, false)
-    setToastRecord(wasSaved ? null : { ...toastRecord, saved: false })
+    if (wasSaved) {
+      setToastRecord((current) => (current?.sequence === toastRecord.sequence ? null : current))
+      return
+    }
+    setToastRecord({
+      ...toastRecord,
+      sheet: generation === sheetGeneration.current ? toastRecord.sheet : null,
+      saved: false,
+    })
+  }
+
+  const closeSheet = () => {
+    sheetGeneration.current += 1
+    setOpenSheet(null)
+    setToastRecord((toast) =>
+      toast?.sheet ? (toast.saved ? null : { ...toast, sheet: null }) : toast,
+    )
   }
 
   const goToToday = () => {
-    setOpenSheet(null)
+    closeSheet()
     router.push(`/today/${home.day}`)
   }
 
@@ -126,6 +161,8 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
           ) : null}
           <View className="gap-3 px-6 pt-4">
             <DailyLines dhikr={home.dailyLines.dhikr.text} intention={home.dailyLines.intention} />
+
+            {refreshErrorBanner}
 
             {home.prayerActionReview ? (
               <Pressable
@@ -221,19 +258,22 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
       <BottomSheet
         explanation={HOME_COPY.unrecordedExplanation}
         footer={<Button label={HOME_COPY.today} onPress={goToToday} />}
-        onClose={() => setOpenSheet(null)}
+        onClose={closeSheet}
         title={HOME_COPY.unrecorded}
         visible={openSheet === 'unrecorded'}
       >
-        {unrecordedGroups.map((group) => (
-          <BlockCard key={group.id} meta={group.meta} shadow={false} title={group.title}>
-            {group.items.map((item, index) => (
-              <View key={item.id} testID="unrecorded-row">
-                {renderItem(item, undefined, 'unrecorded', index === 0)}
-              </View>
-            ))}
-          </BlockCard>
-        ))}
+        {refreshErrorBanner}
+        <View className="gap-3" testID="unrecorded-cards">
+          {unrecordedGroups.map((group) => (
+            <BlockCard key={group.id} meta={group.meta} shadow={false} title={group.title}>
+              {group.items.map((item, index) => (
+                <View key={item.id} testID="unrecorded-row">
+                  {renderItem(item, undefined, 'unrecorded', index === 0)}
+                </View>
+              ))}
+            </BlockCard>
+          ))}
+        </View>
         {toastRecord?.sheet === 'unrecorded' ? (
           <Toast
             message={
@@ -249,33 +289,36 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
       <BottomSheet
         explanation={HOME_COPY.anyTimeExplanation}
         footer={anyTimeFooter}
-        onClose={() => setOpenSheet(null)}
+        onClose={closeSheet}
         title={HOME_COPY.anyTime}
         visible={openSheet === 'any-time'}
       >
-        {anyTimeQuran.length > 0 ? (
-          <BlockCard shadow={false} title={HOME_COPY.quran}>
-            {anyTimeQuran.map((item, index) => (
-              <View key={item.id}>{renderItem(item, undefined, 'any-time', index === 0)}</View>
-            ))}
-          </BlockCard>
-        ) : null}
-        {anyTimeDhikr.length > 0 ? (
-          <BlockCard shadow={false} title={HOME_COPY.adhkar}>
-            {anyTimeDhikr.map((item, index) => (
-              <View key={item.id}>
-                {renderItem(
-                  item,
-                  item.target
-                    ? `${toArabicIndic(item.target)} ${HOME_COPY.repetitions}`
-                    : undefined,
-                  'any-time',
-                  index === 0,
-                )}
-              </View>
-            ))}
-          </BlockCard>
-        ) : null}
+        {refreshErrorBanner}
+        <View className="gap-3" testID="any-time-cards">
+          {anyTimeQuran.length > 0 ? (
+            <BlockCard shadow={false} title={HOME_COPY.quran}>
+              {anyTimeQuran.map((item, index) => (
+                <View key={item.id}>{renderItem(item, undefined, 'any-time', index === 0)}</View>
+              ))}
+            </BlockCard>
+          ) : null}
+          {anyTimeDhikr.length > 0 ? (
+            <BlockCard shadow={false} title={HOME_COPY.adhkar}>
+              {anyTimeDhikr.map((item, index) => (
+                <View key={item.id}>
+                  {renderItem(
+                    item,
+                    item.target
+                      ? `${toArabicIndic(item.target)} ${HOME_COPY.repetitions}`
+                      : undefined,
+                    'any-time',
+                    index === 0,
+                  )}
+                </View>
+              ))}
+            </BlockCard>
+          ) : null}
+        </View>
         {toastRecord?.sheet === 'any-time' ? (
           <Toast
             message={

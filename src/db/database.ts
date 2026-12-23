@@ -2,6 +2,7 @@ import * as SQLite from 'expo-sqlite'
 import {
   CURRENT_SCHEMA_VERSION,
   SCHEMA_VERSION_ACTIONS,
+  SCHEMA_VERSION_DAILY_COUNTS,
   SCHEMA_VERSION_PREFERENCES,
 } from './schemaVersion'
 
@@ -55,6 +56,10 @@ const CREATE_APP_PREFERENCES_TABLE =
 const CREATE_WIRD_ACTIONS_TABLE = `CREATE TABLE IF NOT EXISTS wird_actions (
   action_id TEXT PRIMARY KEY, item_id TEXT NOT NULL, day TEXT NOT NULL, version_id TEXT NOT NULL,
   done INTEGER NOT NULL, outcome TEXT NOT NULL, at INTEGER NOT NULL)`
+const CREATE_DAILY_DHIKR_COUNTS_TABLE = `CREATE TABLE IF NOT EXISTS daily_dhikr_counts (
+  day TEXT NOT NULL, item_id TEXT NOT NULL, count INTEGER NOT NULL CHECK (count >= 0),
+  restarted INTEGER NOT NULL DEFAULT 0 CHECK (restarted IN (0, 1)),
+  PRIMARY KEY (day, item_id))`
 
 async function applyMigration(database: MigrationDatabase, version: number): Promise<void> {
   if (version === SCHEMA_VERSION_MIGRATIONS) return
@@ -87,6 +92,10 @@ async function applyMigration(database: MigrationDatabase, version: number): Pro
   }
   if (version === SCHEMA_VERSION_ACTIONS) {
     await database.execAsync(CREATE_WIRD_ACTIONS_TABLE)
+    return
+  }
+  if (version === SCHEMA_VERSION_DAILY_COUNTS) {
+    await database.execAsync(CREATE_DAILY_DHIKR_COUNTS_TABLE)
     return
   }
   throw new Error(`SQLite migration ${version} is not defined`)

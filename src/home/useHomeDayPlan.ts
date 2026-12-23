@@ -33,6 +33,7 @@ export type HomeDayPlan = {
   plan: DayPlan
   observation?: number
   status: 'loading' | 'ready' | 'failed'
+  hasRefreshError: boolean
   versionId: string | null
   refresh: () => void
   now: number
@@ -152,14 +153,18 @@ export function useHomeDayPlan(persisted: PersistedOnboarding): HomeDayPlan {
     monthEntries: data?.monthEntries ?? [],
   })
   const dailyLineContent = dailyLines(day)
-  const status: HomeDayPlan['status'] =
-    data && !hasError ? 'ready' : isLoading && !hasError ? 'loading' : 'failed'
+  const status: HomeDayPlan['status'] = data
+    ? 'ready'
+    : isLoading && !hasError
+      ? 'loading'
+      : 'failed'
 
   return {
     day,
     plan,
     observation: readSequence,
     status,
+    hasRefreshError: hasError && data !== undefined,
     versionId: data?.version.id ?? null,
     refresh,
     now,

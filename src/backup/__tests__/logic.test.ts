@@ -1,4 +1,8 @@
-import { CURRENT_SCHEMA_VERSION } from '../../db/schemaVersion'
+import {
+  CURRENT_SCHEMA_VERSION,
+  SCHEMA_VERSION_ACTIONS,
+  SCHEMA_VERSION_PREFERENCES,
+} from '../../db/schemaVersion'
 import { WIRD_LEVELS } from '../../content/levels'
 import {
   BACKUP_TABLES,
@@ -240,10 +244,21 @@ describe('backup logic', () => {
 
   it('rejects an older schema version', () => {
     const text = serializedBackup((value) => {
-      value.schemaVersion = CURRENT_SCHEMA_VERSION - 1
+      value.schemaVersion = SCHEMA_VERSION_PREFERENCES
     })
 
     expect(parseBackup(text)).toEqual({ ok: false, error: 'older_schema_version' })
+  })
+
+  it('accepts a backup written before the daily count table existed', () => {
+    const text = serializedBackup((value) => {
+      value.schemaVersion = SCHEMA_VERSION_ACTIONS
+    })
+
+    expect(parseBackup(text)).toMatchObject({
+      ok: true,
+      value: { schemaVersion: CURRENT_SCHEMA_VERSION },
+    })
   })
 
   it('rejects an unknown format version', () => {

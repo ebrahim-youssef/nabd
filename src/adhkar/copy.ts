@@ -2,6 +2,7 @@ import { toArabicIndic } from '../lib/format'
 
 export const ADHKAR_NATIVE_COPY = {
   completionFailed: 'تعذّر الحفظ، اضغط مرة أخرى.',
+  loadFailed: 'تعذّر تحميل العدّ. حاول مرة أخرى.',
 } as const
 
 export const CATEGORY_TO_WIRD_ITEM: Record<string, string> = {

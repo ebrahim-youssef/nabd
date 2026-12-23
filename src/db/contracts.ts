@@ -52,6 +52,10 @@ export type OnboardingRepository = {
   ): Promise<Result<WirdVersion | null>>
 }
 
+// "restarted": the user reset a dhikr whose wird entry was already done, so its partial count must
+// show instead of the done entry until the dhikr is finished again.
+export type DailyCountRecord = { count: number; restarted: boolean }
+
 export type DhikrCompletionRepository = {
   completeDhikr(
     day: DayId,
@@ -59,7 +63,17 @@ export type DhikrCompletionRepository = {
     itemId: string,
     at: number,
   ): Promise<Result<WirdEntry>>
-  completeLinkedWirdItem(day: DayId, itemId: string, at: number): Promise<Result<WirdEntry | null>>
+  completeLinkedWirdItem(
+    day: DayId,
+    itemId: string,
+    at: number,
+    finalCount?: number,
+  ): Promise<Result<WirdEntry | null>>
+  loadDailyCounts(day: DayId): Promise<Result<Record<string, DailyCountRecord>>>
+  saveDailyCount(day: DayId, itemId: string, count: number, target: number): Promise<Result<null>>
+  resetDailyCount(day: DayId, itemId: string): Promise<Result<null>>
+  // Zeroes a full stored count only if the wird item is not done at that moment; true when it did.
+  clearStaleDailyCount(day: DayId, itemId: string, target: number): Promise<Result<boolean>>
   isWirdItemDoneToday(day: DayId, itemId: string): Promise<boolean>
 }
 

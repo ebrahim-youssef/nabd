@@ -41,7 +41,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
       NotificationCompat.CATEGORY_REMINDER
     }
     val builder = NotificationCompat.Builder(context, alarm.channelId)
-      .setSmallIcon(context.applicationInfo.icon)
+      .setSmallIcon(R.drawable.ic_stat_nabd)
       .setContentTitle(alarm.title)
       .setContentText(alarm.body)
       .setAutoCancel(true)
@@ -73,7 +73,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
       )
       builder.addAction(
         NotificationCompat.Action.Builder(
-          context.applicationInfo.icon,
+          R.drawable.ic_stat_nabd,
           action.label,
           actionPendingIntent,
         ).build(),

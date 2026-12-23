@@ -103,14 +103,31 @@ describe('migrateDatabase', () => {
   it('applies the action log migration after preferences', async () => {
     const fake = createMigrationDatabase(4)
 
-    await expect(migrateDatabase(fake.database)).resolves.toBe(5)
+    await expect(migrateDatabase(fake.database)).resolves.toBe(CURRENT_SCHEMA_VERSION)
 
     expect(fake.database.execAsync).toHaveBeenCalledWith(
       expect.stringContaining('CREATE TABLE IF NOT EXISTS wird_actions'),
     )
-    expect(fake.database.runAsync).toHaveBeenLastCalledWith(
+    expect(fake.database.runAsync).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO schema_version'),
       5,
+    )
+  })
+
+  it('adds the daily dhikr count table after the action log', async () => {
+    const fake = createMigrationDatabase(5)
+
+    await expect(migrateDatabase(fake.database)).resolves.toBe(6)
+
+    expect(fake.database.execAsync).toHaveBeenCalledWith(
+      expect.stringContaining('CREATE TABLE IF NOT EXISTS daily_dhikr_counts'),
+    )
+    expect(fake.database.execAsync).not.toHaveBeenCalledWith(
+      expect.stringContaining('wird_actions'),
+    )
+    expect(fake.database.runAsync).toHaveBeenLastCalledWith(
+      expect.stringContaining('INSERT INTO schema_version'),
+      6,
     )
   })
 })

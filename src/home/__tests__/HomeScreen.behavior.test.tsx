@@ -10,6 +10,7 @@ import type { PersistedOnboarding } from '../../onboarding/db'
 import { HomeScreen } from '../HomeScreen'
 import { useHomeDayPlan } from '../useHomeDayPlan'
 import { useToggleItem } from '../../wird/useToggleItem'
+import { TOAST_DURATION_MS } from '../../ui/ToastProvider'
 
 jest.mock('../useHomeDayPlan')
 jest.mock('../../wird/useToggleItem')
@@ -181,6 +182,108 @@ describe('HomeScreen', () => {
     expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
   })
 
+  it('shows a late failure from an earlier write instead of the newer success toast', async () => {
+    let resolveFirst: (saved: boolean) => void = () => {}
+    toggle
+      .mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          resolveFirst = resolve
+        }),
+      )
+      .mockResolvedValueOnce(true)
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-rawatib-dhuhr-before')))
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
+    expect(screen.getByRole('button', { name: 'تراجع' })).toBeTruthy()
+    await act(async () => resolveFirst(false))
+
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/تعذّر حفظ سنة الظهر القبلية/)
+    expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
+  })
+
+  it('shows the failure of a second tick after the first tick success toast appeared', async () => {
+    let resolveFirst: (saved: boolean) => void = () => {}
+    let resolveSecond: (saved: boolean) => void = () => {}
+    toggle
+      .mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          resolveFirst = resolve
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          resolveSecond = resolve
+        }),
+      )
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-rawatib-dhuhr-before')))
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
+    await act(async () => resolveFirst(true))
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/سُجّل سنة الظهر القبلية/)
+    await act(async () => resolveSecond(false))
+
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/تعذّر حفظ/)
+    expect(screen.getByTestId('home-toast')).not.toHaveTextContent(/سنة الظهر القبلية/)
+    expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
+  })
+
+  it('shows the failure of a sheet tick when closing the sheet cleared the toast meanwhile', async () => {
+    const [firstItem, secondItem] = makePlan(NOW).unrecorded
+    if (!firstItem || !secondItem) throw new Error('Expected two unrecorded items in the fixture')
+    let resolveSecond: (saved: boolean) => void = () => {}
+    toggle.mockResolvedValueOnce(true).mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        resolveSecond = resolve
+      }),
+    )
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+
+    fireEvent.press(screen.getByRole('button', { name: /لم يُسجَّل/ }))
+    await act(async () => fireEvent.press(screen.getByTestId(`sheet-row-${firstItem.id}`)))
+    expect(await screen.findByText(`سُجّل ${firstItem.label}`)).toBeTruthy()
+    await act(async () => fireEvent.press(screen.getByTestId(`sheet-row-${secondItem.id}`)))
+    fireEvent.press(screen.getByTestId('bottom-sheet-scrim', { includeHiddenElements: true }))
+    expect(screen.queryByTestId('home-toast')).toBeNull()
+    await act(async () => resolveSecond(false))
+
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(`تعذّر حفظ ${secondItem.label}`, {
+      exact: false,
+    })
+    expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
+  })
+
+  it.each([
+    ['in order', true],
+    ['out of order', false],
+  ])('lets the toast of the newest tick win when two ticks succeed %s', async (_label, inOrder) => {
+    const resolvers: ((saved: boolean) => void)[] = []
+    toggle.mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolvers.push(resolve)
+        }),
+    )
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-rawatib-dhuhr-before')))
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
+    const [resolveFirst, resolveSecond] = resolvers
+    await act(async () => (inOrder ? resolveFirst : resolveSecond)(true))
+    await act(async () => (inOrder ? resolveSecond : resolveFirst)(true))
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/سُجّل الظهر/)
+
+    toggle.mockResolvedValue(true)
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'تراجع' })))
+    expect(toggle).toHaveBeenLastCalledWith(DAY, 'dhuhr', false)
+    expect(screen.queryByTestId('home-toast')).toBeNull()
+  })
+
   it('keeps only the hero and daily lines while loading', () => {
     showPlan(makePlan(NOW), undefined, 'loading')
     render(<HomeScreen persisted={persisted()} />)
@@ -236,6 +339,55 @@ describe('HomeScreen', () => {
     expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
   })
 
+  it('moves a failed deferred sheet write to home after the sheet closes', async () => {
+    let resolveWrite: (saved: boolean) => void = () => {}
+    toggle.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        resolveWrite = resolve
+      }),
+    )
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+    fireEvent.press(screen.getByRole('button', { name: /أعمال اليوم/ }))
+    fireEvent.press(screen.getByRole('checkbox', { name: /الاستغفار/ }))
+    fireEvent.press(screen.getByTestId('bottom-sheet-scrim', { includeHiddenElements: true }))
+    await act(async () => resolveWrite(false))
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/تعذّر حفظ الاستغفار/)
+    expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
+  })
+
+  it.each([
+    ['لم يُسجَّل', 'unrecorded-cards'],
+    ['أعمال اليوم', 'any-time-cards'],
+  ])('spaces the cards in the %s sheet', (title, testId) => {
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+    fireEvent.press(screen.getByRole('button', { name: new RegExp(title) }))
+    expect(screen.getByTestId(testId).props.className).toContain('gap-3')
+    expect(screen.getByTestId(testId).children.length).toBeGreaterThan(0)
+  })
+
+  it('resets the toast timer for a second toast and allows undo before dismissal', async () => {
+    jest.useFakeTimers()
+    try {
+      showPlan(makePlan(NOW))
+      render(<HomeScreen persisted={persisted()} />)
+      await act(async () => fireEvent.press(screen.getByTestId('home-row-rawatib-dhuhr-before')))
+      expect(screen.getByTestId('home-toast')).toBeTruthy()
+      act(() => jest.advanceTimersByTime(TOAST_DURATION_MS - 1))
+      await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
+      act(() => jest.advanceTimersByTime(1))
+      expect(screen.getByTestId('home-toast')).toBeTruthy()
+      await act(async () => fireEvent.press(screen.getByRole('button', { name: 'تراجع' })))
+      expect(toggle).toHaveBeenLastCalledWith(DAY, 'dhuhr', false)
+      await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
+      act(() => jest.advanceTimersByTime(TOAST_DURATION_MS))
+      expect(screen.queryByTestId('home-toast')).toBeNull()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('keeps unrecorded undo after refresh removes the ticked row', async () => {
     const plan = makePlan(NOW)
     const item = plan.unrecorded[0]
@@ -247,6 +399,7 @@ describe('HomeScreen', () => {
       plan: currentPlan,
       versionId: 'version-1',
       refresh,
+      hasRefreshError: false,
       now: NOW,
       times: TIMES,
       nextFajr: NEXT_FAJR,
@@ -344,6 +497,7 @@ function showPlan(
     plan: displayedPlan,
     versionId: 'version-1',
     refresh,
+    hasRefreshError: false,
     now: NOW,
     times: coordinates ? TIMES : null,
     nextFajr: coordinates ? NEXT_FAJR : null,
@@ -362,6 +516,7 @@ function homeDayPlan(plan: DayPlan) {
     plan,
     versionId: 'version-1',
     refresh,
+    hasRefreshError: false,
     now: NOW,
     times: TIMES,
     nextFajr: NEXT_FAJR,
