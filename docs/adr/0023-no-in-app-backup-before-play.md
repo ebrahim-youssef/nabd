@@ -13,7 +13,8 @@ offer it.
 ## Decision
 
 The Play release (2.0.0) has no in-app export or import. The backup screen, its route and
-`src/backup/` are deleted, not hidden. #200 is closed as not planned.
+`src/backup/` are deleted, not hidden; #305 does the removal, and until it merges the code is still
+in the repo. #200 is closed as not planned.
 
 Android Auto Backup and device transfer (ADR-0015 option 2, `plugins/withNabdBackup.cjs`) stay on.
 They are the only way a user's data survives a reinstall or a new phone.

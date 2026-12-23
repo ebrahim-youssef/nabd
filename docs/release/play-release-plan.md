@@ -43,7 +43,7 @@ Decisions that shape this part:
 
 ## Part 2: device test rounds (#313)
 
-1. Emulator round: the full [device check list](./device-check-list.md) on an API 32 and an
+1. Emulator round: the [device check list](./device-check-list.md), except the update section, on an API 32 and an
    API 36 emulator, with the signed release APK. Failures are fixed in `dev` and the failed
    sections rerun.
 2. Owner phone round: the owner runs the same list on their own phone. Everything missing or wrong

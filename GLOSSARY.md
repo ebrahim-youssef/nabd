@@ -39,6 +39,6 @@ _Avoid_: beta, internal test
 ## Data
 
 **Local save**:
-The single on-device store that holds all of a user's data. There is no in-app export or import;
-only Android's own backup, when the user has it on, carries it to a reinstall or a new phone.
+The single on-device store that holds all of a user's data. The Play release has no in-app export
+or import; only Android's own backup, when the user has it on, carries it to a reinstall or a new phone.
 _Avoid_: backup, sync, save file

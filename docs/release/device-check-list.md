@@ -84,7 +84,7 @@ Targets: emulator on API 32, emulator on API 36, then the owner's phone.
 
 ## 11. Update (owner phone round only)
 
-- [ ] Install the previous Play or release build, record some data, then install this build over
+- [ ] Install the previous release APK, record some data, then install this build over
       it: data is kept, alarms are rescheduled, no crash.
 
 ## Result
