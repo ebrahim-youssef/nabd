@@ -3,7 +3,11 @@ import { WIRD_LEVELS } from '../content/levels'
 import { isDayId } from '../lib/day'
 import { QADA_PRAYERS } from '../qada/logic'
 
-import { CURRENT_SCHEMA_VERSION } from '../db/schemaVersion'
+import {
+  CURRENT_SCHEMA_VERSION,
+  SCHEMA_VERSION_ACTIONS,
+  SCHEMA_VERSION_PREFERENCES,
+} from '../db/schemaVersion'
 import { parseAnswers } from '../onboarding/logic'
 import { parseDefinition } from '../wird/logic'
 import type { BackupEnvelope, BackupRows, BackupTable, RestorePlan } from './types'
@@ -221,6 +225,15 @@ export function serializeBackup(rows: BackupRows, exportedAtIso: string): string
   return JSON.stringify(envelope)
 }
 
+// Daily dhikr counts are in-progress taps, not history, so they are not backed up and a schema-5
+// backup restores the same tables as a schema-6 one.
+function isAcceptedSchemaVersion(schemaVersion: unknown, isLegacyFormat: boolean): boolean {
+  const accepted = isLegacyFormat
+    ? [SCHEMA_VERSION_PREFERENCES]
+    : [SCHEMA_VERSION_ACTIONS, CURRENT_SCHEMA_VERSION]
+  return accepted.includes(schemaVersion as number)
+}
+
 export function parseBackup(text: string): Result<BackupEnvelope> {
   if (byteLength(text) > BACKUP_MAX_BYTES) return { ok: false, error: 'oversized_text' }
 
@@ -239,10 +252,7 @@ export function parseBackup(text: string): Result<BackupEnvelope> {
     return { ok: false, error: 'unknown_format_version' }
   }
   const isLegacyFormat = parsed.formatVersion === 1
-  if (
-    parsed.schemaVersion !== CURRENT_SCHEMA_VERSION &&
-    !(isLegacyFormat && parsed.schemaVersion === CURRENT_SCHEMA_VERSION - 1)
-  ) {
+  if (!isAcceptedSchemaVersion(parsed.schemaVersion, isLegacyFormat)) {
     return {
       ok: false,
       error:

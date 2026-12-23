@@ -4,6 +4,7 @@ import { Vibration } from 'react-native'
 import type { AdhkarCategory } from '../../content/adhkar'
 import { DAILY_ADHKAR_CATEGORY } from '../../content/daily-adhkar'
 import { AdhkarReader } from '../AdhkarReader'
+import { computeDailyItemState } from '../logic'
 
 const mockFlow = {
   state: { index: 0, count: 0, finished: false },
@@ -20,6 +21,15 @@ const mockDaily = {
     { id: string; label: string; kind: 'counter'; target: number; done: boolean }
   >(),
   isLoading: false,
+  getItemState: (item: { id: string; repeat: number }) => {
+    const linked = mockDaily.checklistItems.get(item.id)
+    return computeDailyItemState(
+      mockDaily.counts[item.id],
+      linked?.target,
+      linked?.done,
+      item.repeat,
+    )
+  },
   tap: jest.fn(),
   reset: jest.fn(),
 }

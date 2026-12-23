@@ -13,7 +13,6 @@ import { Button } from '../ui/Button'
 import { ProgressBar } from '../ui/ProgressBar'
 import { StateView } from '../ui/StateView'
 import { ADHKAR_NATIVE_COPY, COPY, DAILY_CATEGORY_ID, ONCE_DAILY_CATEGORIES } from './copy'
-import { computeDailyItemState } from './logic'
 import { useAdhkarFlow } from './useAdhkarFlow'
 import { useDailyAdhkarProgress } from './useDailyAdhkarProgress'
 
@@ -61,10 +60,7 @@ function FlowReader({ category }: { category: AdhkarCategory }) {
 
 function DailyReader({ category }: { category: AdhkarCategory }) {
   const daily = useDailyAdhkarProgress()
-  const states = category.items.map((item) => {
-    const linked = daily.checklistItems.get(item.id)
-    return computeDailyItemState(daily.counts[item.id], linked?.target, linked?.done, item.repeat)
-  })
+  const states = category.items.map(daily.getItemState)
   const first = states.findIndex((item) => !item.done)
   function count() {
     const item = category.items[first]

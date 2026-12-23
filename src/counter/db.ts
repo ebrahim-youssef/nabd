@@ -11,6 +11,16 @@ import {
 } from '../db/wirdState'
 import type { EntryRow } from '../db/wirdState'
 import { queueWrite } from '../db/writeQueue'
+import { logger } from '../observability/logger'
+
+// MAX keeps a late, lower tap write from moving the stored count backwards; only reset may do that.
+const SAVE_DAILY_COUNT_SQL = `INSERT INTO daily_dhikr_counts (day, item_id, count) VALUES (?, ?, ?)
+  ON CONFLICT(day, item_id) DO UPDATE SET count = MAX(count, excluded.count)`
+const RESET_DAILY_COUNT_SQL = `INSERT INTO daily_dhikr_counts (day, item_id, count) VALUES (?, ?, 0)
+  ON CONFLICT(day, item_id) DO UPDATE SET count = 0`
+
+type DailyCountRow = { item_id: string; count: number }
+
 export function createDhikrCompletionRepository(
   database: ProductDatabase,
 ): DhikrCompletionRepository {
@@ -63,11 +73,14 @@ export function createDhikrCompletionRepository(
       )
       return latestStateByItem(rows.map(asEntry)).get(itemId) ?? false
     },
-    async completeLinkedWirdItem(day, itemId, at): Promise<Result<WirdEntry | null>> {
+    async completeLinkedWirdItem(day, itemId, at, finalCount): Promise<Result<WirdEntry | null>> {
       try {
         let value: WirdEntry | null = null
         await queueWrite(() =>
           runWirdStateTransaction(database, async (tx) => {
+            if (finalCount !== undefined) {
+              await tx.runAsync(SAVE_DAILY_COUNT_SQL, day, itemId, finalCount)
+            }
             const version = await readVersionInForce(tx, day)
             const result = await setItemStateInTransaction(
               tx,
@@ -87,6 +100,38 @@ export function createDhikrCompletionRepository(
         return { ok: true, value }
       } catch {
         return { ok: false, error: 'complete_failed' }
+      }
+    },
+    async loadDailyCounts(day) {
+      try {
+        const rows = await database.getAllAsync<DailyCountRow>(
+          'SELECT item_id, count FROM daily_dhikr_counts WHERE day = ?',
+          day,
+        )
+        return { ok: true, value: Object.fromEntries(rows.map((row) => [row.item_id, row.count])) }
+      } catch (cause) {
+        logger.error('Daily dhikr counts could not be read', cause, { day })
+        return { ok: false, error: 'load_failed' }
+      }
+    },
+    async saveDailyCount(day, itemId, count, target) {
+      try {
+        await queueWrite(() =>
+          database.runAsync(SAVE_DAILY_COUNT_SQL, day, itemId, Math.min(count, target)),
+        )
+        return { ok: true, value: null }
+      } catch (cause) {
+        logger.error('Daily dhikr count was not saved', cause, { day, itemId })
+        return { ok: false, error: 'save_failed' }
+      }
+    },
+    async resetDailyCount(day, itemId) {
+      try {
+        await queueWrite(() => database.runAsync(RESET_DAILY_COUNT_SQL, day, itemId))
+        return { ok: true, value: null }
+      } catch (cause) {
+        logger.error('Daily dhikr count was not reset', cause, { day, itemId })
+        return { ok: false, error: 'reset_failed' }
       }
     },
   }

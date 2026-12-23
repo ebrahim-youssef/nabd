@@ -59,7 +59,15 @@ export type DhikrCompletionRepository = {
     itemId: string,
     at: number,
   ): Promise<Result<WirdEntry>>
-  completeLinkedWirdItem(day: DayId, itemId: string, at: number): Promise<Result<WirdEntry | null>>
+  completeLinkedWirdItem(
+    day: DayId,
+    itemId: string,
+    at: number,
+    finalCount?: number,
+  ): Promise<Result<WirdEntry | null>>
+  loadDailyCounts(day: DayId): Promise<Result<Record<string, number>>>
+  saveDailyCount(day: DayId, itemId: string, count: number, target: number): Promise<Result<null>>
+  resetDailyCount(day: DayId, itemId: string): Promise<Result<null>>
   isWirdItemDoneToday(day: DayId, itemId: string): Promise<boolean>
 }
 

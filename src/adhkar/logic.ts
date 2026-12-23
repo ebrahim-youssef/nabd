@@ -67,6 +67,9 @@ export function computeDailyItemState(
   const target = validTarget(wirdTarget, validTarget(defaultRepeat, MIN_DAILY_TARGET))
   if (localCount !== undefined && Number.isFinite(localCount)) {
     const count = Math.min(Math.max(MIN_DAILY_COUNT, localCount), target)
+    // The wird entry is authoritative: a partial count never hides a completed entry.
+    // A count of exactly 0 is an explicit restart and stays 0.
+    if (wirdDone === true && count > MIN_DAILY_COUNT) return { target, count: target, done: true }
     return { target, count, done: count >= target }
   }
   const done = wirdDone === true

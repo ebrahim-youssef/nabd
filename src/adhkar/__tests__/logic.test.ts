@@ -75,6 +75,10 @@ describe('computeDailyItemState', () => {
     expect(res).toEqual({ target: 50, count: 0, done: false })
   })
 
+  it('shows a partly counted item as done when its wird item is done', () => {
+    expect(computeDailyItemState(25, 50, true, 10)).toEqual({ target: 50, count: 50, done: true })
+  })
+
   it('uses local tap count when present and calculates done status against live target', () => {
     const resPartial = computeDailyItemState(25, 50, false, 10)
     expect(resPartial).toEqual({ target: 50, count: 25, done: false })
