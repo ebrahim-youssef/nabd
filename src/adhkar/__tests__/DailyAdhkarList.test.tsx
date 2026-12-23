@@ -219,7 +219,7 @@ describe('daily reader progress', () => {
     const { result } = await renderProgress()
     expect(state(result.current).count).toBe(3)
     act(() => result.current.reset(item.id))
-    expect(state(result.current).count).toBe(0)
+    expect(result.current.getItemState(item)).toMatchObject({ count: 0, done: false })
     expect(mockRepository.completeLinkedWirdItem).not.toHaveBeenCalled()
   })
 

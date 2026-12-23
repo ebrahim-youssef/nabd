@@ -16,10 +16,17 @@ import { logger } from '../observability/logger'
 // MAX keeps a late, lower tap write from moving the stored count backwards; only reset may do that.
 const SAVE_DAILY_COUNT_SQL = `INSERT INTO daily_dhikr_counts (day, item_id, count) VALUES (?, ?, ?)
   ON CONFLICT(day, item_id) DO UPDATE SET count = MAX(count, excluded.count)`
-const RESET_DAILY_COUNT_SQL = `INSERT INTO daily_dhikr_counts (day, item_id, count) VALUES (?, ?, 0)
-  ON CONFLICT(day, item_id) DO UPDATE SET count = 0`
+const IS_WIRD_ITEM_DONE_SQL = `COALESCE((SELECT done FROM wird_entries WHERE day = ? AND item_id = ?
+  ORDER BY at DESC, rowid DESC LIMIT 1), 0)`
+// A reset of a done wird entry is remembered so the partial count shows after a remount.
+const RESET_DAILY_COUNT_SQL = `INSERT INTO daily_dhikr_counts (day, item_id, count, restarted)
+  VALUES (?, ?, 0, ${IS_WIRD_ITEM_DONE_SQL})
+  ON CONFLICT(day, item_id) DO UPDATE SET count = 0, restarted = excluded.restarted`
+// The wird entry is checked inside the statement so a queued completion is seen before the zeroing.
+const CLEAR_STALE_DAILY_COUNT_SQL = `UPDATE daily_dhikr_counts SET count = 0, restarted = 0
+  WHERE day = ? AND item_id = ? AND count >= ? AND ${IS_WIRD_ITEM_DONE_SQL} = 0`
 
-type DailyCountRow = { item_id: string; count: number }
+type DailyCountRow = { item_id: string; count: number; restarted: number }
 
 export function createDhikrCompletionRepository(
   database: ProductDatabase,
@@ -105,10 +112,15 @@ export function createDhikrCompletionRepository(
     async loadDailyCounts(day) {
       try {
         const rows = await database.getAllAsync<DailyCountRow>(
-          'SELECT item_id, count FROM daily_dhikr_counts WHERE day = ?',
+          'SELECT item_id, count, restarted FROM daily_dhikr_counts WHERE day = ?',
           day,
         )
-        return { ok: true, value: Object.fromEntries(rows.map((row) => [row.item_id, row.count])) }
+        return {
+          ok: true,
+          value: Object.fromEntries(
+            rows.map((row) => [row.item_id, { count: row.count, restarted: row.restarted === 1 }]),
+          ),
+        }
       } catch (cause) {
         logger.error('Daily dhikr counts could not be read', cause, { day })
         return { ok: false, error: 'load_failed' }
@@ -127,11 +139,22 @@ export function createDhikrCompletionRepository(
     },
     async resetDailyCount(day, itemId) {
       try {
-        await queueWrite(() => database.runAsync(RESET_DAILY_COUNT_SQL, day, itemId))
+        await queueWrite(() => database.runAsync(RESET_DAILY_COUNT_SQL, day, itemId, day, itemId))
         return { ok: true, value: null }
       } catch (cause) {
         logger.error('Daily dhikr count was not reset', cause, { day, itemId })
         return { ok: false, error: 'reset_failed' }
+      }
+    },
+    async clearStaleDailyCount(day, itemId, target) {
+      try {
+        const result = await queueWrite(() =>
+          database.runAsync(CLEAR_STALE_DAILY_COUNT_SQL, day, itemId, target, day, itemId),
+        )
+        return { ok: true, value: (result as { changes: number }).changes > 0 }
+      } catch (cause) {
+        logger.error('Stale daily dhikr count was not cleared', cause, { day, itemId })
+        return { ok: false, error: 'clear_failed' }
       }
     },
   }

@@ -10,7 +10,9 @@ import { migrateDatabase, type MigrationDatabase } from '../../db/database'
 import type { ProductDatabase, SqlValue } from '../../db/productDatabase'
 import { whenWritesIdle } from '../../db/writeQueue'
 import type { ChecklistAreaView } from '../../wird/types'
+import { shellCopy } from '../../shell/copy'
 import { AdhkarReader } from '../AdhkarReader'
+import { ADHKAR_NATIVE_COPY } from '../copy'
 import { computeDailyItemState } from '../logic'
 import { useDailyAdhkarProgress } from '../useDailyAdhkarProgress'
 
@@ -82,6 +84,30 @@ function setTargets(target: number) {
       })),
     },
   ]
+}
+
+function seedVersion(connection: DatabaseSync) {
+  connection
+    .prepare(
+      'INSERT INTO wird_versions (id, effective_from, definition_json, created_at) VALUES (?, ?, ?, ?)',
+    )
+    .run(
+      'version-1',
+      '2026-09-01',
+      JSON.stringify({
+        areas: [],
+        items: [first, second].map((dhikr) => ({ id: dhikr.id, kind: 'counter', target: TARGET })),
+      }),
+      1,
+    )
+}
+
+function seedDoneEntry(connection: DatabaseSync, itemId: string) {
+  connection
+    .prepare(
+      "INSERT INTO wird_entries (id, day, version_id, item_id, done, at) VALUES ('done-' || ?, ?, 'version-1', ?, 1, 1)",
+    )
+    .run(itemId, mockToday, itemId)
 }
 
 function countOf(result: ReturnType<typeof useDailyAdhkarProgress>) {
@@ -257,15 +283,16 @@ describe('daily adhkar progress persistence', () => {
     const view = renderHook(() => useDailyAdhkarProgress())
     await settle()
     expect(view.result.current.isLoading).toBe(true)
+    expect(view.result.current.loadFailed).toBe(true)
     await tapTimes(view.result, 1)
     expect(view.result.current.counts[first.id]).toBeUndefined()
 
     connection.exec('ALTER TABLE daily_dhikr_counts_away RENAME TO daily_dhikr_counts')
-    mockChecklist.refresh = jest.fn()
-    view.rerender({})
+    await act(async () => view.result.current.retryLoad())
     await settle()
 
     expect(view.result.current.isLoading).toBe(false)
+    expect(view.result.current.loadFailed).toBe(false)
     expect(countOf(view.result.current)).toBe(HALF)
   })
 
@@ -284,6 +311,144 @@ describe('daily adhkar progress persistence', () => {
     })
     await tapTimes(view.result, TARGET - 1)
     expect(view.result.current.getItemState(first)).toMatchObject({ count: TARGET, done: true })
+  })
+
+  it('keeps the partial count of a restarted done dhikr after leaving and coming back', async () => {
+    seedVersion(connection)
+    seedDoneEntry(connection, first.id)
+    mockChecklist.areas[0].items[0].done = true
+    const view = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+    await act(async () => view.result.current.reset(first.id))
+    await tapTimes(view.result, 3)
+    await settle()
+    view.unmount()
+
+    const remounted = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+
+    expect(remounted.result.current.getItemState(first)).toEqual({
+      target: TARGET,
+      count: 3,
+      done: false,
+    })
+  })
+
+  it('still shows a dhikr done when half of it was counted and it was then ticked on Today', async () => {
+    seedVersion(connection)
+    seedDoneEntry(connection, first.id)
+    connection
+      .prepare('INSERT INTO daily_dhikr_counts (day, item_id, count) VALUES (?, ?, ?)')
+      .run(mockToday, first.id, HALF)
+    mockChecklist.areas[0].items[0].done = true
+
+    const view = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+
+    expect(view.result.current.getItemState(first)).toEqual({
+      target: TARGET,
+      count: TARGET,
+      done: true,
+    })
+  })
+
+  it('does not wipe a completed dhikr when the checklist read is older than its completion', async () => {
+    seedVersion(connection)
+    const view = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+    await tapTimes(view.result, TARGET)
+    await settle()
+    view.unmount()
+
+    const remounted = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+
+    expect(countOf(remounted.result.current)).toBe(TARGET)
+    expect(connection.prepare('SELECT count FROM daily_dhikr_counts').all()).toEqual([
+      { count: TARGET },
+    ])
+  })
+
+  function insertWirdEntry(connection: DatabaseSync, itemId: string, done: boolean, at: number) {
+    connection
+      .prepare(
+        "INSERT INTO wird_entries (id, day, version_id, item_id, done, at) VALUES (?, ?, 'version-1', ?, ?, ?)",
+      )
+      .run(`entry-${at}`, mockToday, itemId, done ? 1 : 0, at)
+  }
+
+  it('shows a dhikr done after it was finished, un-ticked, and ticked again on Today', async () => {
+    seedVersion(connection)
+    const view = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+    await tapTimes(view.result, TARGET)
+    await settle()
+    view.unmount()
+    insertWirdEntry(connection, first.id, false, Date.now() + 1000)
+    const afterUntick = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+    expect(countOf(afterUntick.result.current)).toBe(0)
+    afterUntick.unmount()
+    insertWirdEntry(connection, first.id, true, Date.now() + 2000)
+    mockChecklist.areas[0].items[0].done = true
+
+    const remounted = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+
+    expect(remounted.result.current.getItemState(first)).toMatchObject({ done: true })
+  })
+
+  it('shows a dhikr done after a reset of a not-done dhikr that was then ticked on Today', async () => {
+    seedVersion(connection)
+    const view = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+    await act(async () => view.result.current.reset(first.id))
+    await settle()
+    view.unmount()
+    insertWirdEntry(connection, first.id, true, Date.now())
+    mockChecklist.areas[0].items[0].done = true
+
+    const remounted = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+
+    expect(remounted.result.current.getItemState(first)).toMatchObject({ done: true })
+  })
+
+  it('keeps a restart made right after finishing at zero when the checklist refresh lands', async () => {
+    seedVersion(connection)
+    const view = renderHook(() => useDailyAdhkarProgress())
+    await settle()
+    await tapTimes(view.result, TARGET)
+    await act(async () => view.result.current.reset(first.id))
+    await settle()
+    expect(view.result.current.getItemState(first)).toMatchObject({ count: 0, done: false })
+
+    mockChecklist.areas = [
+      {
+        ...mockChecklist.areas[0],
+        items: mockChecklist.areas[0].items.map((entry) => ({ ...entry, done: true })),
+      },
+    ]
+    view.rerender({})
+    await settle()
+
+    expect(view.result.current.getItemState(first)).toMatchObject({ count: 0, done: false })
+  })
+
+  it('shows an error with a retry button after a failed load and counts after the retry', async () => {
+    connection.exec('ALTER TABLE daily_dhikr_counts RENAME TO daily_dhikr_counts_away')
+    await render(<AdhkarReader category={DAILY_ADHKAR_CATEGORY} />)
+    await settle()
+    expect(screen.getByText(ADHKAR_NATIVE_COPY.loadFailed)).toBeTruthy()
+    expect(screen.queryByLabelText(first.text)).toBeNull()
+
+    connection.exec('ALTER TABLE daily_dhikr_counts_away RENAME TO daily_dhikr_counts')
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: shellCopy.retry }))
+    })
+    await settle()
+
+    expect(screen.getByLabelText(first.text)).toBeTruthy()
   })
 
   it('shows a finished dhikr as done and highlights the next one', async () => {

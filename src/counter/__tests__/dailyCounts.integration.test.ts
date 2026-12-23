@@ -81,7 +81,7 @@ describe('daily dhikr count persistence', () => {
 
       await expect(repository.loadDailyCounts(DAY)).resolves.toEqual({
         ok: true,
-        value: { [ITEM]: 1 },
+        value: { [ITEM]: { count: 1, restarted: false } },
       })
     })
   })
@@ -93,7 +93,7 @@ describe('daily dhikr count persistence', () => {
 
       await expect(repository.loadDailyCounts(DAY)).resolves.toEqual({
         ok: true,
-        value: { [ITEM]: 2 },
+        value: { [ITEM]: { count: 2, restarted: false } },
       })
     })
   })
@@ -104,7 +104,7 @@ describe('daily dhikr count persistence', () => {
 
       await expect(repository.loadDailyCounts(DAY)).resolves.toEqual({
         ok: true,
-        value: { [ITEM]: TARGET },
+        value: { [ITEM]: { count: TARGET, restarted: false } },
       })
     })
   })
@@ -116,7 +116,87 @@ describe('daily dhikr count persistence', () => {
 
       await expect(repository.loadDailyCounts(DAY)).resolves.toEqual({
         ok: true,
-        value: { [ITEM]: 0 },
+        value: { [ITEM]: { count: 0, restarted: false } },
+      })
+    })
+  })
+
+  it('remembers a reset of a done wird entry as restarted and a later tap save keeps it', async () => {
+    await withDatabase(async ({ connection, repository }) => {
+      seedVersion(connection)
+      await repository.completeLinkedWirdItem(DAY, ITEM, 10, TARGET)
+      await repository.resetDailyCount(DAY, ITEM)
+      await repository.saveDailyCount(DAY, ITEM, 2, TARGET)
+
+      await expect(repository.loadDailyCounts(DAY)).resolves.toEqual({
+        ok: true,
+        value: { [ITEM]: { count: 2, restarted: true } },
+      })
+    })
+  })
+
+  it('does not mark a reset as restarted when the wird entry is not done', async () => {
+    await withDatabase(async ({ connection, repository }) => {
+      seedVersion(connection)
+      await repository.completeLinkedWirdItem(DAY, ITEM, 10, TARGET)
+      connection
+        .prepare(
+          "INSERT INTO wird_entries (id, day, version_id, item_id, done, at) VALUES ('untick', ?, 'version-1', ?, 0, 20)",
+        )
+        .run(DAY, ITEM)
+      await repository.resetDailyCount(DAY, ITEM)
+
+      await expect(repository.loadDailyCounts(DAY)).resolves.toEqual({
+        ok: true,
+        value: { [ITEM]: { count: 0, restarted: false } },
+      })
+    })
+  })
+
+  it('zeroes a full stored count whose wird entry was un-ticked and reports it', async () => {
+    await withDatabase(async ({ connection, repository }) => {
+      seedVersion(connection)
+      await repository.completeLinkedWirdItem(DAY, ITEM, 10, TARGET)
+      connection
+        .prepare(
+          "INSERT INTO wird_entries (id, day, version_id, item_id, done, at) VALUES ('untick', ?, 'version-1', ?, 0, 20)",
+        )
+        .run(DAY, ITEM)
+
+      await expect(repository.clearStaleDailyCount(DAY, ITEM, TARGET)).resolves.toEqual({
+        ok: true,
+        value: true,
+      })
+      await expect(repository.loadDailyCounts(DAY)).resolves.toEqual({
+        ok: true,
+        value: { [ITEM]: { count: 0, restarted: false } },
+      })
+    })
+  })
+
+  it('keeps a full stored count whose wird entry is done and reports it', async () => {
+    await withDatabase(async ({ connection, repository }) => {
+      seedVersion(connection)
+      await repository.completeLinkedWirdItem(DAY, ITEM, 10, TARGET)
+
+      await expect(repository.clearStaleDailyCount(DAY, ITEM, TARGET)).resolves.toEqual({
+        ok: true,
+        value: false,
+      })
+      await expect(repository.loadDailyCounts(DAY)).resolves.toEqual({
+        ok: true,
+        value: { [ITEM]: { count: TARGET, restarted: false } },
+      })
+    })
+  })
+
+  it('keeps a partial stored count when the wird entry is not done', async () => {
+    await withDatabase(async ({ repository }) => {
+      await repository.saveDailyCount(DAY, ITEM, 2, TARGET)
+
+      await expect(repository.clearStaleDailyCount(DAY, ITEM, TARGET)).resolves.toEqual({
+        ok: true,
+        value: false,
       })
     })
   })

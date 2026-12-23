@@ -58,6 +58,7 @@ const CREATE_WIRD_ACTIONS_TABLE = `CREATE TABLE IF NOT EXISTS wird_actions (
   done INTEGER NOT NULL, outcome TEXT NOT NULL, at INTEGER NOT NULL)`
 const CREATE_DAILY_DHIKR_COUNTS_TABLE = `CREATE TABLE IF NOT EXISTS daily_dhikr_counts (
   day TEXT NOT NULL, item_id TEXT NOT NULL, count INTEGER NOT NULL CHECK (count >= 0),
+  restarted INTEGER NOT NULL DEFAULT 0 CHECK (restarted IN (0, 1)),
   PRIMARY KEY (day, item_id))`
 
 async function applyMigration(database: MigrationDatabase, version: number): Promise<void> {

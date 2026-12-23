@@ -29,6 +29,11 @@ describe('computeDailyItemState', () => {
     })
     expect(computeDailyItemState(0, 25, true, 10)).toEqual({
       target: 25,
+      count: 25,
+      done: true,
+    })
+    expect(computeDailyItemState(0, 25, undefined, 10)).toEqual({
+      target: 25,
       count: 0,
       done: false,
     })

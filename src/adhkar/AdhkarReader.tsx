@@ -5,6 +5,7 @@ import { Pressable, Vibration, View } from 'react-native'
 import type { AdhkarCategory } from '../content/adhkar'
 import { useWirdToday } from '../day-plan/WirdTodayProvider'
 import { toArabicIndic } from '../lib/format'
+import { shellCopy } from '../shell/copy'
 import { PageHeader } from '../shell/PageHeader'
 import { ScreenContainer } from '../shell/ScreenContainer'
 import { Text } from '../shell/Text'
@@ -29,6 +30,8 @@ type ReaderProgress = {
   onRestart: () => void
   error?: string
   loading?: boolean
+  loadFailed?: boolean
+  onRetryLoad?: () => void
 }
 
 export function AdhkarReader({ category }: { category: AdhkarCategory }) {
@@ -78,6 +81,8 @@ function DailyReader({ category }: { category: AdhkarCategory }) {
     onCount: count,
     onRestart: restart,
     loading: daily.isLoading,
+    loadFailed: daily.loadFailed,
+    onRetryLoad: daily.retryLoad,
     error: Object.values(daily.failedItems).some(Boolean)
       ? ADHKAR_NATIVE_COPY.completionFailed
       : undefined,
@@ -99,6 +104,18 @@ function Reader({ category, progress }: { category: AdhkarCategory; progress: Re
     if (count + 1 === target) Vibration.vibrate(VIBRATION_DURATION_MS)
   }
 
+  if (progress.loadFailed && progress.onRetryLoad) {
+    return (
+      <ScreenContainer testID="adhkar-reader">
+        <PageHeader backHref="/adhkar" title={category.title} />
+        <StateView
+          kind="error"
+          title={ADHKAR_NATIVE_COPY.loadFailed}
+          action={{ label: shellCopy.retry, onPress: progress.onRetryLoad }}
+        />
+      </ScreenContainer>
+    )
+  }
   if (progress.loading) {
     return (
       <ScreenContainer testID="adhkar-reader">

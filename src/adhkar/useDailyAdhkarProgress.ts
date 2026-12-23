@@ -13,27 +13,36 @@ import { refreshLiveRepositoryQueries } from '../shell/useLiveRepositoryQuery'
 
 type PendingAction = Promise<void>
 
+type Progress = {
+  day: DayId
+  counts: Record<string, number>
+  // A restarted item is counted from the screen, not seeded from an already-done wird entry.
+  restarted: Record<string, boolean>
+  failedItems: Record<string, boolean>
+  isCountsLoaded: boolean
+  loadFailed: boolean
+}
+
+const emptyProgress = (day: DayId): Progress => ({
+  day,
+  counts: {},
+  restarted: {},
+  failedItems: {},
+  isCountsLoaded: false,
+  loadFailed: false,
+})
+
 export function useDailyAdhkarProgress() {
   const database = useSQLiteContext()
   const repository = useMemo(() => createDhikrCompletionRepository(database), [database])
   const today = useWirdToday()
-  const [progress, setProgress] = useState<{
-    day: DayId
-    counts: Record<string, number>
-    failedItems: Record<string, boolean>
-    isCountsLoaded: boolean
-  }>({ day: today, counts: {}, failedItems: {}, isCountsLoaded: false })
-  const counts = progress.day === today ? progress.counts : {}
-  const failedItems = progress.day === today ? progress.failedItems : {}
-  const isCountsLoaded = progress.day === today && progress.isCountsLoaded
+  const [progress, setProgress] = useState(() => emptyProgress(today))
+  const { counts, restarted, failedItems, isCountsLoaded, loadFailed } =
+    progress.day === today ? progress : emptyProgress(today)
   const countsRef = useRef<Record<string, number>>({})
   const dayRef = useRef(today)
   // Items changed on screen since the last successful load: their screen value beats the database.
   const touchedItems = useRef(new Set<string>())
-  // Items whose final tap has not yet been seen as done in the wird checklist.
-  const completingItems = useRef(new Set<string>())
-  // A restarted item is counted from the screen, not seeded from an already-done wird entry.
-  const restartedItems = useRef(new Set<string>())
   const attemptGenerations = useRef(new Map<string, number>())
   const pendingActions = useRef(new Map<string, PendingAction>())
   const { areas, isLoading, refresh } = useWirdChecklist(today)
@@ -42,13 +51,20 @@ export function useDailyAdhkarProgress() {
     [areas],
   )
 
+  const updateProgress = useCallback(
+    (day: DayId, change: (current: Progress) => Partial<Progress>) =>
+      setProgress((stored) => {
+        const current = stored.day === day ? stored : emptyProgress(day)
+        return { ...current, ...change(current) }
+      }),
+    [],
+  )
+
   const switchDay = useCallback((nextDay: DayId) => {
     dayRef.current = nextDay
     countsRef.current = {}
     touchedItems.current.clear()
-    completingItems.current.clear()
-    restartedItems.current.clear()
-    setProgress({ day: nextDay, counts: {}, failedItems: {}, isCountsLoaded: false })
+    setProgress(emptyProgress(nextDay))
     attemptGenerations.current.forEach((generation, itemId) => {
       attemptGenerations.current.set(itemId, generation + 1)
     })
@@ -58,26 +74,46 @@ export function useDailyAdhkarProgress() {
     async (day: DayId) => {
       const result = await repository.loadDailyCounts(day)
       if (dayRef.current !== day) return
-      // A failed read keeps counts locked so taps cannot overwrite stored progress; the next focus retries.
-      if (!result.ok) return
-      const merged = { ...result.value }
-      touchedItems.current.forEach((itemId) => {
+      // A failed first read keeps counts locked so taps cannot overwrite stored progress; the reader
+      // offers a retry and the next focus retries too.
+      if (!result.ok) {
+        updateProgress(day, (current) => (current.isCountsLoaded ? {} : { loadFailed: true }))
+        return
+      }
+      const touched = [...touchedItems.current]
+      const merged = Object.fromEntries(
+        Object.entries(result.value).map(([itemId, record]) => [itemId, record.count]),
+      )
+      const loadedRestarted = Object.fromEntries(
+        Object.entries(result.value).map(([itemId, record]) => [itemId, record.restarted]),
+      )
+      touched.forEach((itemId) => {
         if (itemId in countsRef.current) merged[itemId] = countsRef.current[itemId]
       })
       // Items with a queued write are still ahead of what this read could have seen.
-      touchedItems.current.forEach((itemId) => {
+      touched.forEach((itemId) => {
         if (!pendingActions.current.has(itemId)) touchedItems.current.delete(itemId)
       })
       countsRef.current = merged
-      setProgress((current) => ({
-        day,
-        counts: merged,
-        failedItems: current.day === day ? current.failedItems : {},
-        isCountsLoaded: true,
-      }))
+      updateProgress(day, (current) => {
+        touched.forEach((itemId) => {
+          if (itemId in current.restarted) loadedRestarted[itemId] = current.restarted[itemId]
+        })
+        return {
+          counts: merged,
+          restarted: loadedRestarted,
+          isCountsLoaded: true,
+          loadFailed: false,
+        }
+      })
     },
-    [repository],
+    [repository, updateProgress],
   )
+
+  const retryLoad = useCallback(() => {
+    updateProgress(today, () => ({ loadFailed: false }))
+    void loadSavedCounts(today)
+  }, [loadSavedCounts, today, updateProgress])
 
   // Saves, completions and resets for one item run in tap order, so a reset cannot be overtaken.
   const enqueueForItem = useCallback((itemId: string, action: () => Promise<void>) => {
@@ -106,51 +142,67 @@ export function useDailyAdhkarProgress() {
       const generation = attemptGenerations.current.get(itemId) ?? 0
       attemptGenerations.current.set(itemId, generation + 1)
       touchedItems.current.add(itemId)
-      restartedItems.current.add(itemId)
-      completingItems.current.delete(itemId)
+      // The database stores the same flag, decided from the wird entry when the reset runs. A count
+      // at the target covers a finish whose checklist refresh has not landed yet.
+      const linked = checklistItems.get(itemId)
+      const wasDone =
+        restarted[itemId] === true ||
+        linked?.done === true ||
+        (linked?.target !== undefined && (countsRef.current[itemId] ?? 0) >= linked.target)
       const next = { ...countsRef.current, [itemId]: 0 }
       countsRef.current = next
-      setProgress((current) => {
-        const nextFailures = { ...(current.day === today ? current.failedItems : {}) }
+      updateProgress(today, (current) => {
+        const nextFailures = { ...current.failedItems }
         delete nextFailures[itemId]
         return {
-          day: today,
           counts: next,
+          restarted: { ...current.restarted, [itemId]: wasDone },
           failedItems: nextFailures,
-          isCountsLoaded: current.day === today && current.isCountsLoaded,
         }
       })
       void enqueueForItem(itemId, async () => {
         await repository.resetDailyCount(today, itemId)
       })
     },
-    [enqueueForItem, repository, today],
+    [checklistItems, enqueueForItem, repository, restarted, today, updateProgress],
+  )
+
+  // The database decides, when the write runs, whether the wird item is still done, so a read that
+  // is older than a queued completion cannot wipe a finished dhikr.
+  const clearStaleCount = useCallback(
+    (itemId: string, target: number) =>
+      enqueueForItem(itemId, async () => {
+        const result = await repository.clearStaleDailyCount(today, itemId, target)
+        if (!result.ok || !result.value || dayRef.current !== today) return
+        if ((countsRef.current[itemId] ?? 0) < target) return
+        countsRef.current = { ...countsRef.current, [itemId]: 0 }
+        updateProgress(today, (current) => ({
+          counts: countsRef.current,
+          restarted: { ...current.restarted, [itemId]: false },
+        }))
+      }),
+    [enqueueForItem, repository, today, updateProgress],
   )
 
   // The wird entry is authoritative: a stored full count whose entry was un-ticked elsewhere is stale.
   useEffect(() => {
     if (isLoading || !isCountsLoaded) return
     checklistItems.forEach((linked, itemId) => {
-      if (linked.done) {
-        completingItems.current.delete(itemId)
-        return
-      }
-      if (completingItems.current.has(itemId) || pendingActions.current.has(itemId)) return
-      const stored = countsRef.current[itemId]
-      if (stored !== undefined && linked.target !== undefined && stored >= linked.target)
-        reset(itemId)
+      if (linked.done || linked.target === undefined) return
+      if ((countsRef.current[itemId] ?? 0) >= linked.target)
+        void clearStaleCount(itemId, linked.target)
     })
-  }, [checklistItems, isCountsLoaded, isLoading, reset])
+  }, [checklistItems, clearStaleCount, isCountsLoaded, isLoading])
 
   const computeItemState = useCallback(
     (item: Dhikr, count: number | undefined, checklistItem: ChecklistItemView | undefined) =>
       computeDailyItemState(
         count,
         checklistItem?.target,
-        restartedItems.current.has(item.id) ? undefined : checklistItem?.done,
+        restarted[item.id] ? undefined : checklistItem?.done,
         item.repeat,
       ),
-    [],
+    [restarted],
   )
 
   const getItemState = (item: Dhikr) =>
@@ -169,15 +221,9 @@ export function useDailyAdhkarProgress() {
 
       const count = Math.min(current.count + 1, current.target)
       touchedItems.current.add(item.id)
-      if (count >= current.target && checklistItem) completingItems.current.add(item.id)
       const next = { ...countsRef.current, [item.id]: count }
       countsRef.current = next
-      setProgress((current) => ({
-        day: today,
-        counts: next,
-        failedItems: current.day === today ? current.failedItems : {},
-        isCountsLoaded: true,
-      }))
+      updateProgress(today, () => ({ counts: next, isCountsLoaded: true }))
       if (count < current.target || !checklistItem) {
         return enqueueForItem(item.id, async () => {
           await repository.saveDailyCount(today, item.id, count, current.target)
@@ -193,31 +239,20 @@ export function useDailyAdhkarProgress() {
           dayRef.current !== today
         )
           return
-        completingItems.current.delete(item.id)
         const rolledBack = { ...countsRef.current, [item.id]: rollbackCount }
         countsRef.current = rolledBack
-        setProgress((current) => ({
-          day: today,
+        updateProgress(today, (current) => ({
           counts: rolledBack,
-          failedItems: {
-            ...(current.day === today ? current.failedItems : {}),
-            [item.id]: true,
-          },
+          failedItems: { ...current.failedItems, [item.id]: true },
           isCountsLoaded: true,
         }))
       }
       const clearFailure = () => {
-        setProgress((current) => {
-          const currentFailures = current.day === today ? current.failedItems : {}
-          if (!currentFailures[item.id]) return current
-          const nextFailures = { ...currentFailures }
+        updateProgress(today, (current) => {
+          if (!current.failedItems[item.id]) return {}
+          const nextFailures = { ...current.failedItems }
           delete nextFailures[item.id]
-          return {
-            day: today,
-            counts: countsRef.current,
-            failedItems: nextFailures,
-            isCountsLoaded: true,
-          }
+          return { counts: countsRef.current, failedItems: nextFailures, isCountsLoaded: true }
         })
       }
 
@@ -254,6 +289,7 @@ export function useDailyAdhkarProgress() {
       repository,
       switchDay,
       today,
+      updateProgress,
     ],
   )
 
@@ -263,6 +299,8 @@ export function useDailyAdhkarProgress() {
     checklistItems,
     getItemState,
     isLoading: isLoading || !isCountsLoaded,
+    loadFailed,
+    retryLoad,
     tap,
     reset,
   }
