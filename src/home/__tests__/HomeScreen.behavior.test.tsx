@@ -10,6 +10,7 @@ import type { PersistedOnboarding } from '../../onboarding/db'
 import { HomeScreen } from '../HomeScreen'
 import { useHomeDayPlan } from '../useHomeDayPlan'
 import { useToggleItem } from '../../wird/useToggleItem'
+import { TOAST_DURATION_MS } from '../../ui/ToastProvider'
 
 jest.mock('../useHomeDayPlan')
 jest.mock('../../wird/useToggleItem')
@@ -181,6 +182,28 @@ describe('HomeScreen', () => {
     expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
   })
 
+  it('does not let a late result from an earlier write replace a newer toast', async () => {
+    let resolveFirst: (saved: boolean) => void = () => {}
+    toggle
+      .mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          resolveFirst = resolve
+        }),
+      )
+      .mockResolvedValueOnce(true)
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-rawatib-dhuhr-before')))
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
+    const newerToastText = screen.getByTestId('home-toast').props.children
+    expect(screen.getByRole('button', { name: 'تراجع' })).toBeTruthy()
+    await act(async () => resolveFirst(false))
+
+    expect(screen.getByTestId('home-toast').props.children).toEqual(newerToastText)
+    expect(screen.getByRole('button', { name: 'تراجع' })).toBeTruthy()
+  })
+
   it('keeps only the hero and daily lines while loading', () => {
     showPlan(makePlan(NOW), undefined, 'loading')
     render(<HomeScreen persisted={persisted()} />)
@@ -236,6 +259,55 @@ describe('HomeScreen', () => {
     expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
   })
 
+  it('moves a failed deferred sheet write to home after the sheet closes', async () => {
+    let resolveWrite: (saved: boolean) => void = () => {}
+    toggle.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        resolveWrite = resolve
+      }),
+    )
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+    fireEvent.press(screen.getByRole('button', { name: /أعمال اليوم/ }))
+    fireEvent.press(screen.getByRole('checkbox', { name: /الاستغفار/ }))
+    fireEvent.press(screen.getByTestId('bottom-sheet-scrim', { includeHiddenElements: true }))
+    await act(async () => resolveWrite(false))
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/تعذّر حفظ الاستغفار/)
+    expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
+  })
+
+  it.each([
+    ['لم يُسجَّل', 'unrecorded-cards'],
+    ['أعمال اليوم', 'any-time-cards'],
+  ])('spaces the cards in the %s sheet', (title, testId) => {
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+    fireEvent.press(screen.getByRole('button', { name: new RegExp(title) }))
+    expect(screen.getByTestId(testId).props.className).toContain('gap-3')
+    expect(screen.getByTestId(testId).children.length).toBeGreaterThan(0)
+  })
+
+  it('resets the toast timer for a second toast and allows undo before dismissal', async () => {
+    jest.useFakeTimers()
+    try {
+      showPlan(makePlan(NOW))
+      render(<HomeScreen persisted={persisted()} />)
+      await act(async () => fireEvent.press(screen.getByTestId('home-row-rawatib-dhuhr-before')))
+      expect(screen.getByTestId('home-toast')).toBeTruthy()
+      act(() => jest.advanceTimersByTime(TOAST_DURATION_MS - 1))
+      await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
+      act(() => jest.advanceTimersByTime(1))
+      expect(screen.getByTestId('home-toast')).toBeTruthy()
+      await act(async () => fireEvent.press(screen.getByRole('button', { name: 'تراجع' })))
+      expect(toggle).toHaveBeenLastCalledWith(DAY, 'dhuhr', false)
+      await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
+      act(() => jest.advanceTimersByTime(TOAST_DURATION_MS))
+      expect(screen.queryByTestId('home-toast')).toBeNull()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('keeps unrecorded undo after refresh removes the ticked row', async () => {
     const plan = makePlan(NOW)
     const item = plan.unrecorded[0]
@@ -247,6 +319,7 @@ describe('HomeScreen', () => {
       plan: currentPlan,
       versionId: 'version-1',
       refresh,
+      hasRefreshError: false,
       now: NOW,
       times: TIMES,
       nextFajr: NEXT_FAJR,
@@ -344,6 +417,7 @@ function showPlan(
     plan: displayedPlan,
     versionId: 'version-1',
     refresh,
+    hasRefreshError: false,
     now: NOW,
     times: coordinates ? TIMES : null,
     nextFajr: coordinates ? NEXT_FAJR : null,
@@ -362,6 +436,7 @@ function homeDayPlan(plan: DayPlan) {
     plan,
     versionId: 'version-1',
     refresh,
+    hasRefreshError: false,
     now: NOW,
     times: TIMES,
     nextFajr: NEXT_FAJR,

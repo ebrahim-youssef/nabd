@@ -7,7 +7,9 @@ import { Button } from '../ui/Button'
 import { BlockCard } from '../ui/BlockCard'
 import { ChecklistRow } from '../ui/ChecklistRow'
 import { DayHeader } from '../ui/DayHeader'
+import { RefreshErrorBanner } from '../ui/RefreshErrorBanner'
 import { Toast } from '../ui/Toast'
+import { useAutoDismiss } from '../ui/useAutoDismiss'
 import { ScreenContainer } from '../shell/ScreenContainer'
 import { Text } from '../shell/Text'
 import type { DayId } from '../wird/types'
@@ -30,6 +32,7 @@ export function TodayRoute({ day }: { day: DayId }) {
   })
   const router = useRouter()
   const [toastItem, setToastItem] = useState<ToastItem | null>(null)
+  useAutoDismiss(toastItem, setToastItem)
   const canGoNext = compareDayId(day, today.currentDay) < 0
   const canGoPrevious =
     today.earliestVersionDay !== null && compareDayId(day, today.earliestVersionDay) > 0
@@ -79,6 +82,15 @@ export function TodayRoute({ day }: { day: DayId }) {
                 : undefined
             }
           />
+          {today.hasRefreshError ? (
+            <View className="px-6">
+              <RefreshErrorBanner
+                message={TODAY_COPY.refreshFailed}
+                onRetry={today.refresh}
+                retryLabel={TODAY_COPY.retry}
+              />
+            </View>
+          ) : null}
           {today.status === 'ready' ? (
             <View className="gap-3 px-6 pb-4">
               {plan.blocks.map((block) => (

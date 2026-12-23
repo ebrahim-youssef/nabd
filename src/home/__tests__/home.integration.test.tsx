@@ -7,6 +7,7 @@ import { PREFERENCE_KEYS } from '../../preferences/db'
 import type { PersistedOnboarding } from '../../onboarding/db'
 import { refreshLiveRepositoryQueries } from '../../shell/useLiveRepositoryQuery'
 import { HomeScreen } from '../HomeScreen'
+import { TodayRoute } from '../../today/TodayRoute'
 
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: jest.fn() }))
 jest.mock('expo-router', () => ({
@@ -159,6 +160,52 @@ describe('HomeScreen repository integration', () => {
     jest.restoreAllMocks()
     jest.clearAllMocks()
   })
+
+  it.each(['home', 'today'] as const)(
+    'keeps %s rows and retries a failed refresh',
+    async (surface) => {
+      const { database, entries } = createDatabase()
+      const originalRead = database.getAllAsync.bind(database)
+      let failNext = false
+      database.getAllAsync = async (source, ...parameters) => {
+        if (failNext && source.includes('wird_entries') && parameters.length > 0) {
+          failNext = false
+          throw new Error('refresh failed')
+        }
+        return originalRead(source, ...parameters)
+      }
+      mockedUseSQLiteContext.mockReturnValue(database as never)
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW)
+      render(surface === 'home' ? <HomeScreen persisted={persisted()} /> : <TodayRoute day={DAY} />)
+      if (surface === 'home')
+        fireEvent.press(await screen.findByRole('button', { name: /أعمال اليوم/ }))
+      const rowId = surface === 'home' ? `sheet-row-${ITEM_ID}` : `today-row-${ITEM_ID}`
+      expect(await screen.findByTestId(rowId)).toBeTruthy()
+      if (surface === 'home')
+        fireEvent.press(screen.getByTestId('bottom-sheet-scrim', { includeHiddenElements: true }))
+      entries.push({
+        id: 'new-entry',
+        day: DAY,
+        version_id: VERSION_ID,
+        item_id: ITEM_ID,
+        done: 1,
+        at: FIXED_NOW,
+      })
+      failNext = true
+      act(() => refreshLiveRepositoryQueries())
+      expect(await screen.findByText('تعذّر تحديث القائمة. حاول مرة أخرى.')).toBeTruthy()
+      if (surface === 'home') fireEvent.press(screen.getByRole('button', { name: /أعمال اليوم/ }))
+      expect(screen.getByTestId(rowId)).toBeTruthy()
+      if (surface === 'home')
+        fireEvent.press(screen.getByTestId('bottom-sheet-scrim', { includeHiddenElements: true }))
+      fireEvent.press(screen.getByRole('button', { name: 'إعادة المحاولة' }))
+      await waitFor(() =>
+        expect(screen.queryByText('تعذّر تحديث القائمة. حاول مرة أخرى.')).toBeNull(),
+      )
+      if (surface === 'home') fireEvent.press(screen.getByRole('button', { name: /أعمال اليوم/ }))
+      expect(screen.getByTestId(rowId).props.accessibilityState.checked).toBe(true)
+    },
+  )
 
   it('hides the review line when the newest stale action is already seen', async () => {
     const { database, addStaleAction, getStaleActionReadCount } = createDatabase(

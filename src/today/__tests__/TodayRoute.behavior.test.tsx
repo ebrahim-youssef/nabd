@@ -11,6 +11,7 @@ import { TodayRoute } from '../TodayRoute'
 import { useTodayDayPlan } from '../useTodayDayPlan'
 import { useToggleItem } from '../../wird/useToggleItem'
 import { useWirdRepository } from '../../wird/useWirdRepository'
+import { TOAST_DURATION_MS } from '../../ui/ToastProvider'
 
 jest.mock('../useTodayDayPlan')
 jest.mock('../../wird/useToggleItem')
@@ -177,6 +178,27 @@ describe('TodayRoute', () => {
     expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
   })
 
+  it('resets the toast timer for a second toast and allows undo before dismissal', async () => {
+    jest.useFakeTimers()
+    try {
+      showDay(DAY, 'version-1', WIRD_LEVELS[1].wird, NOW)
+      render(<TodayRoute day={DAY} />)
+      await act(async () => fireEvent.press(screen.getByTestId('today-row-fajr')))
+      expect(screen.getByTestId('today-toast')).toBeTruthy()
+      act(() => jest.advanceTimersByTime(TOAST_DURATION_MS - 1))
+      await act(async () => fireEvent.press(screen.getByTestId('today-row-dhuhr')))
+      act(() => jest.advanceTimersByTime(1))
+      expect(screen.getByTestId('today-toast')).toBeTruthy()
+      await act(async () => fireEvent.press(screen.getByRole('button', { name: 'تراجع' })))
+      expect(toggle).toHaveBeenLastCalledWith(DAY, 'dhuhr', false)
+      await act(async () => fireEvent.press(screen.getByTestId('today-row-dhuhr')))
+      act(() => jest.advanceTimersByTime(TOAST_DURATION_MS))
+      expect(screen.queryByTestId('today-toast')).toBeNull()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('shows the tapped row immediately and reverts it with a failure toast', async () => {
     let resolveWrite: (result: unknown) => void = () => undefined
     jest.mocked(useWirdRepository).mockReturnValue({
@@ -294,6 +316,7 @@ function showDay(
     plan,
     versionId,
     refresh,
+    hasRefreshError: false,
     status,
     earliestVersionDay,
   })

@@ -25,6 +25,7 @@ export type TodayDayPlan = {
   observation?: number
   versionId: string | null
   status: 'loading' | 'ready' | 'failed' | 'unavailable'
+  hasRefreshError: boolean
   earliestVersionDay: DayId | null
   refresh: () => void
 }
@@ -88,11 +89,9 @@ export function useTodayDayPlan(day: DayId): TodayDayPlan {
       null,
     ) ?? null
   const status: TodayDayPlan['status'] = data
-    ? hasError
-      ? 'failed'
-      : version
-        ? 'ready'
-        : 'unavailable'
+    ? version
+      ? 'ready'
+      : 'unavailable'
     : hasError
       ? 'failed'
       : isLoading
@@ -114,6 +113,7 @@ export function useTodayDayPlan(day: DayId): TodayDayPlan {
     observation: readSequence,
     versionId: version?.id ?? null,
     status,
+    hasRefreshError: hasError && data !== undefined,
     earliestVersionDay,
     refresh,
   }
