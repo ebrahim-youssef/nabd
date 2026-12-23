@@ -182,7 +182,7 @@ describe('HomeScreen', () => {
     expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
   })
 
-  it('does not let a late result from an earlier write replace a newer toast', async () => {
+  it('shows a late failure from an earlier write instead of the newer success toast', async () => {
     let resolveFirst: (saved: boolean) => void = () => {}
     toggle
       .mockReturnValueOnce(
@@ -196,12 +196,92 @@ describe('HomeScreen', () => {
 
     await act(async () => fireEvent.press(screen.getByTestId('home-row-rawatib-dhuhr-before')))
     await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
-    const newerToastText = screen.getByTestId('home-toast').props.children
     expect(screen.getByRole('button', { name: 'تراجع' })).toBeTruthy()
     await act(async () => resolveFirst(false))
 
-    expect(screen.getByTestId('home-toast').props.children).toEqual(newerToastText)
-    expect(screen.getByRole('button', { name: 'تراجع' })).toBeTruthy()
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/تعذّر حفظ سنة الظهر القبلية/)
+    expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
+  })
+
+  it('shows the failure of a second tick after the first tick success toast appeared', async () => {
+    let resolveFirst: (saved: boolean) => void = () => {}
+    let resolveSecond: (saved: boolean) => void = () => {}
+    toggle
+      .mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          resolveFirst = resolve
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          resolveSecond = resolve
+        }),
+      )
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-rawatib-dhuhr-before')))
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
+    await act(async () => resolveFirst(true))
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/سُجّل سنة الظهر القبلية/)
+    await act(async () => resolveSecond(false))
+
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/تعذّر حفظ/)
+    expect(screen.getByTestId('home-toast')).not.toHaveTextContent(/سنة الظهر القبلية/)
+    expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
+  })
+
+  it('shows the failure of a sheet tick when closing the sheet cleared the toast meanwhile', async () => {
+    const [firstItem, secondItem] = makePlan(NOW).unrecorded
+    if (!firstItem || !secondItem) throw new Error('Expected two unrecorded items in the fixture')
+    let resolveSecond: (saved: boolean) => void = () => {}
+    toggle.mockResolvedValueOnce(true).mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        resolveSecond = resolve
+      }),
+    )
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+
+    fireEvent.press(screen.getByRole('button', { name: /لم يُسجَّل/ }))
+    await act(async () => fireEvent.press(screen.getByTestId(`sheet-row-${firstItem.id}`)))
+    expect(await screen.findByText(`سُجّل ${firstItem.label}`)).toBeTruthy()
+    await act(async () => fireEvent.press(screen.getByTestId(`sheet-row-${secondItem.id}`)))
+    fireEvent.press(screen.getByTestId('bottom-sheet-scrim', { includeHiddenElements: true }))
+    expect(screen.queryByTestId('home-toast')).toBeNull()
+    await act(async () => resolveSecond(false))
+
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(`تعذّر حفظ ${secondItem.label}`, {
+      exact: false,
+    })
+    expect(screen.queryByRole('button', { name: 'تراجع' })).toBeNull()
+  })
+
+  it.each([
+    ['in order', true],
+    ['out of order', false],
+  ])('lets the toast of the newest tick win when two ticks succeed %s', async (_label, inOrder) => {
+    const resolvers: ((saved: boolean) => void)[] = []
+    toggle.mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolvers.push(resolve)
+        }),
+    )
+    showPlan(makePlan(NOW))
+    render(<HomeScreen persisted={persisted()} />)
+
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-rawatib-dhuhr-before')))
+    await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
+    const [resolveFirst, resolveSecond] = resolvers
+    await act(async () => (inOrder ? resolveFirst : resolveSecond)(true))
+    await act(async () => (inOrder ? resolveSecond : resolveFirst)(true))
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/سُجّل الظهر/)
+
+    toggle.mockResolvedValue(true)
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'تراجع' })))
+    expect(toggle).toHaveBeenLastCalledWith(DAY, 'dhuhr', false)
+    expect(screen.queryByTestId('home-toast')).toBeNull()
   })
 
   it('keeps only the hero and daily lines while loading', () => {

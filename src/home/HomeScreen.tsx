@@ -26,7 +26,7 @@ import { HOME_COPY } from './copy'
 import { useHomeDayPlan } from './useHomeDayPlan'
 
 type OpenSheet = 'unrecorded' | 'any-time' | null
-type ToastRecord = { item: DayPlanItem; sheet: OpenSheet; saved: boolean }
+type ToastRecord = { item: DayPlanItem; sheet: OpenSheet; saved: boolean; sequence: number }
 
 export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
   const home = useHomeDayPlan(persisted)
@@ -39,6 +39,7 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null)
   const [toastRecord, setToastRecord] = useState<ToastRecord | null>(null)
   const sheetGeneration = useRef(0)
+  const writeSequence = useRef(0)
   useAutoDismiss(toastRecord, setToastRecord)
   const currentBlock = plan.currentBlock ?? plan.nextBlock
   const dateLabel = formatHeaderDate(home.day, plan.header?.mode)
@@ -51,24 +52,19 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
   ) : null
   const unrecordedGroups = home.status === 'ready' ? buildUnrecordedGroups(plan) : []
 
-  // A result that arrives after a newer toast appeared must not replace it.
-  const replaceToastIfUnchanged = (startedWith: ToastRecord | null, next: ToastRecord | null) =>
-    setToastRecord((current) => (current === startedWith ? next : current))
-
   const record = async (item: DayPlanItem, done: boolean, sheet: OpenSheet = null) => {
     const generation = sheetGeneration.current
-    const startedWith = toastRecord
+    writeSequence.current += 1
+    const sequence = writeSequence.current
     const wasSaved = await toggle(home.day, item.id, done, item.done)
     const sheetClosed = sheet !== null && generation !== sheetGeneration.current
     if (!wasSaved) {
-      replaceToastIfUnchanged(startedWith, {
-        item,
-        sheet: sheetClosed ? null : sheet,
-        saved: false,
-      })
+      setToastRecord({ item, sheet: sheetClosed ? null : sheet, saved: false, sequence })
       return
     }
-    replaceToastIfUnchanged(startedWith, done && !sheetClosed ? { item, sheet, saved: true } : null)
+    // Tick order decides: a late success or clear never replaces the toast of a newer tick.
+    const next = done && !sheetClosed ? { item, sheet, saved: true, sequence } : null
+    setToastRecord((current) => (current && current.sequence > sequence ? current : next))
   }
   const getOnToggle = useChecklistCallbacks<Exclude<OpenSheet, null>>((item, sheet) => {
     void record(item, !getOptimisticDone(home.day, item.id, item.done), sheet)
@@ -78,16 +74,15 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
     if (!toastRecord?.saved) return
     const generation = sheetGeneration.current
     const wasSaved = await toggle(home.day, toastRecord.item.id, false)
-    replaceToastIfUnchanged(
-      toastRecord,
-      wasSaved
-        ? null
-        : {
-            ...toastRecord,
-            sheet: generation === sheetGeneration.current ? toastRecord.sheet : null,
-            saved: false,
-          },
-    )
+    if (wasSaved) {
+      setToastRecord((current) => (current?.sequence === toastRecord.sequence ? null : current))
+      return
+    }
+    setToastRecord({
+      ...toastRecord,
+      sheet: generation === sheetGeneration.current ? toastRecord.sheet : null,
+      saved: false,
+    })
   }
 
   const closeSheet = () => {
