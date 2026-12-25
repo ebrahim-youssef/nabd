@@ -1,7 +1,7 @@
 import { WIRD_LEVELS } from '../../content/levels'
 
 import { QUESTIONS } from '../copy'
-import { isComplete, levelById, maxScore, recommendLevel, totalScore } from '../logic'
+import { isComplete, levelById, maxScore, parseAnswers, recommendLevel, totalScore } from '../logic'
 import type { Answers } from '../types'
 
 // Answer helpers: pick the option with the given score for every question.
@@ -58,5 +58,24 @@ describe('levelById', () => {
   it('resolves a level and returns null for an unknown id', () => {
     expect(levelById(WIRD_LEVELS, 'level-1')?.rank).toBe(1)
     expect(levelById(WIRD_LEVELS, 'level-9' as never)).toBeNull()
+  })
+})
+
+describe('parseAnswers', () => {
+  const valid = answersScoring(1)
+  const { [QUESTIONS[0].id]: _first, ...incomplete } = valid
+
+  it.each([
+    ['an unknown key beside a full set', JSON.stringify({ ...valid, unknown: 'daily' })],
+    ['an unknown key in place of a question', JSON.stringify({ ...incomplete, unknown: 'daily' })],
+    ['an incomplete set', JSON.stringify(incomplete)],
+    ['an option that is not offered', JSON.stringify({ ...valid, [QUESTIONS[0].id]: 'never' })],
+    ['invalid JSON', '{'],
+  ])('rejects %s', (_description, source) => {
+    expect(parseAnswers(source)).toBeNull()
+  })
+
+  it('reads a valid set', () => {
+    expect(parseAnswers(JSON.stringify(valid))).toEqual(valid)
   })
 })
