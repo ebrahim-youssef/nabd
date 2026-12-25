@@ -72,10 +72,9 @@ Tests ship with the code and are colocated:
 | Native logic and repositories | Jest | SQLite schemas, empty state, duplicates, concurrency, and restart persistence |
 | Native components | React Native Testing Library | interaction and accessibility state |
 | Device capabilities | Jest seams plus real-device checks | permission, toggle, connectivity, API level, OEM, lifecycle, and failure actions |
-| Backup and restore | Jest and Android verification | NBD-91 versioned export/import and non-empty-device union behavior |
+| Android backup | Jest for the config plugin, device check for a restore | only the SQLite directory is included |
 
-Mandatory native behavior checks are SQLite restart persistence, the device state matrix, and
-backup and restore. A passing unit suite does not replace release APK verification.
+Mandatory native behavior checks are SQLite restart persistence and the device state matrix. A passing unit suite does not replace release APK verification.
 
 ## Commits, releases, and merges
 

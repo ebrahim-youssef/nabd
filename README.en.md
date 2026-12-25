@@ -18,7 +18,7 @@ still in progress.
 - **Available now:** onboarding, wird, adhkar, intentions, prayer times, qada, statistics, local
   SQLite persistence, and some device features.
 - **Still open:** daily adhkar and settings parity, detailed statistics, permission and notification
-  states, backup and restore, and final Android device verification.
+  states, and final Android device verification.
 
 The legacy web application was deleted in NBD-107 and NBD-108. Google sign-in and Supabase
 cross-device sync remain out of the product under ADR-0014.

@@ -12,7 +12,6 @@ export type ListRowProps = {
   value?: string
   icon?: LucideIcon
   onPress?: () => void
-  disabled?: boolean
   accessory?: ReactNode
   current?: boolean
   testID?: string
@@ -24,7 +23,6 @@ export function ListRow({
   value,
   icon: Icon,
   onPress,
-  disabled = false,
   accessory,
   current = false,
   testID,
@@ -49,26 +47,9 @@ export function ListRow({
     </View>
   )
 
-  if (!onPress) {
-    return (
-      <View
-        accessibilityState={disabled ? { disabled: true } : undefined}
-        className={disabled ? 'opacity-[0.45]' : ''}
-        testID={testID}
-      >
-        {content}
-      </View>
-    )
-  }
+  if (!onPress) return <View testID={testID}>{content}</View>
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={disabled ? { disabled: true } : undefined}
-      className={disabled ? 'opacity-[0.45]' : ''}
-      disabled={disabled}
-      onPress={onPress}
-      testID={testID}
-    >
+    <Pressable accessibilityRole="button" onPress={onPress} testID={testID}>
       {content}
     </Pressable>
   )
