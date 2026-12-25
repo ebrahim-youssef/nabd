@@ -50,12 +50,32 @@ plugins and Android module are:
 - `android.permission.USE_EXACT_ALARM`: schedule user-requested prayer-time alarms on Android 13
   and later. The owner must submit Play's exact-alarm declaration and explain that exact timing is
   central to the user-selected prayer alerts.
+- `android.permission.POST_NOTIFICATIONS`: show prayer alerts and the countdown on Android 13 and
+  later, after the user agrees.
 - `android.permission.VIBRATE`: provide vibration for prayer alert notifications.
-- `android.permission.READ_EXTERNAL_STORAGE` and `android.permission.WRITE_EXTERNAL_STORAGE`
-  (both capped at API 32): support file access used by Expo's document and file-system modules.
 
-`android.permission.SYSTEM_ALERT_WINDOW` is removed through `android.blockedPermissions` in
-`app.json`. Expo adds it for the development overlay and no release feature needs it.
+Libraries add the following. No nabd feature asks the user for them:
+
+- `android.permission.ACCESS_NETWORK_STATE` and `android.permission.ACCESS_WIFI_STATE`: connectivity
+  checks (`@react-native-community/netinfo`).
+- `android.permission.WAKE_LOCK`: audio playback and notification delivery (media3, WorkManager,
+  Firebase Messaging).
+- `android.permission.FOREGROUND_SERVICE`: WorkManager.
+- `com.google.android.c2dm.permission.RECEIVE`: Firebase Messaging, a dependency of
+  `expo-notifications`. nabd sends no push notifications.
+- `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE`: Android install
+  referrer library.
+- `android.permission.READ_APP_BADGE` and the launcher badge permissions (Samsung, HTC, Sony,
+  Huawei, Oppo and others): ShortcutBadger, a dependency of `expo-notifications`.
+- `com.nabd.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`: AndroidX, internal to the app.
+
+Three permissions are removed through `android.blockedPermissions` in `app.json`, and must not
+appear in the release manifest:
+
+- `android.permission.SYSTEM_ALERT_WINDOW`: Expo adds it for the development overlay.
+- `android.permission.READ_EXTERNAL_STORAGE` and `android.permission.WRITE_EXTERNAL_STORAGE`:
+  `expo-file-system`, a dependency of `expo`, declares them. nabd reads and writes only its own
+  storage.
 
 This list is not a substitute for the generated release manifest. If prebuild or manifest merging
 adds or removes a permission, update this checklist and the Play declarations before submission.

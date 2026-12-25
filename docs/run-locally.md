@@ -47,8 +47,8 @@ them when a push includes changes under `modules/`, `plugins/`, or
 
 ## Local behavior checks
 
-Before a release, verify SQLite persistence across close and reopen, the device state matrix for
-the capability under change, and NBD-91 backup and restore behavior. Release APK verification is
+Before a release, verify SQLite persistence across close and reopen and the device state matrix for
+the capability under change. Release APK verification is
 the production smoke test described in Phase 8 of `docs/workflow.md`. ADR-0018 records the build
 path.
 
@@ -62,7 +62,7 @@ database and its WAL/SHM companions. User preferences are rows in this database,
 included too. Because an include rule is present, all other paths and domains, including
 SharedPreferences and device-protected data, are omitted. The rules carry no excludes: release lint
 fails on an exclude outside an included path. Android also always excludes
-cache directories. Backup export files are written to the cache directory and are excluded.
+cache directories.
 
 Alarm snapshots (`nabd.prayer-alarms`) and countdown notification state (`nabd.countdown`) are
 device scheduling state, so they are excluded. On launch, the app's prayer alarm bootstrap reads
