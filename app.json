@@ -65,7 +65,6 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-sharing",
       "expo-status-bar",
       "expo-asset"
     ],
@@ -77,7 +76,11 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#eaf2f0"
       },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "extra": {
       "supportsRTL": true,

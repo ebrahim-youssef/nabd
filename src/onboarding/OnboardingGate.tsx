@@ -4,7 +4,6 @@ import { WIRD_LEVELS } from '../content/levels'
 import { COPY as SHARED_COPY, QUESTIONS } from './copy'
 import { isComplete, levelById, recommendLevel } from './logic'
 import { useSQLiteContext } from 'expo-sqlite'
-import { useColorScheme } from 'nativewind'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, View } from 'react-native'
@@ -17,11 +16,6 @@ import { useBatteryOptimization } from '../device/useBatteryOptimization'
 import { useLocationCapability } from '../device/useLocationCapability'
 import { useNotificationSettings } from '../device/useNotificationSettings'
 import { requestPrayerReschedule } from '../device/prayerAlarms'
-import { BACKUP_COPY, backupStatusMessage } from '../backup/copy'
-import { BackupReviewSheet } from '../backup/BackupReviewSheet'
-import { useBackup } from '../backup/useBackup'
-import { createPreferencesRepository, PREFERENCE_KEYS } from '../preferences/db'
-import { readStoredTheme } from '../preferences/theme'
 import { ONBOARDING_COPY } from './constants'
 import { setOnboardingComplete } from './completion'
 import { createOnboardingRepository, type PersistedOnboarding } from './db'
@@ -81,19 +75,6 @@ export function OnboardingGate({ now }: { now: () => Date }) {
   const [selectedLevelId, setSelectedLevelId] = useState<LevelId | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const completionInFlight = useRef(false)
-  const backup = useBackup()
-  const { setColorScheme } = useColorScheme()
-
-  // The tabs layout reads the theme once at mount, so a restore must apply it here.
-  async function applyRestoredTheme() {
-    try {
-      const stored = await createPreferencesRepository(database).read(PREFERENCE_KEYS.theme)
-      setColorScheme(readStoredTheme(stored))
-    } catch (cause: unknown) {
-      logger.error('Native restored theme apply failed', cause)
-    }
-  }
-
   useEffect(() => {
     if (gate.status !== 'loading') return
     setOnboardingComplete(false)
@@ -158,35 +139,6 @@ export function OnboardingGate({ now }: { now: () => Date }) {
           label={SHARED_COPY.welcomeStart}
           onPress={() => setScreen('questions')}
           testID="onboarding-begin"
-        />
-        <View className="mt-6 gap-2" testID="onboarding-restore-card">
-          <OnboardingButton
-            label={BACKUP_COPY.onboardingRestoreTitle}
-            onPress={() => void backup.chooseFile()}
-            disabled={backup.isBusy}
-            secondary
-            testID="onboarding-restore"
-          />
-          {backup.status ? (
-            <Text className="text-meta text-start text-ink">
-              {backupStatusMessage(backup.status)}
-            </Text>
-          ) : null}
-        </View>
-        <BackupReviewSheet
-          preview={backup.preview}
-          isBusy={backup.isBusy}
-          error={backup.status ? backupStatusMessage(backup.status) : null}
-          onCancel={backup.cancelRestore}
-          onConfirm={() => {
-            void backup.confirmRestore().then((result) => {
-              if (result?.ok) {
-                requestPrayerReschedule()
-                void applyRestoredTheme()
-                setGate({ status: 'loading' })
-              }
-            })
-          }}
         />
       </ScreenContainer>
     )

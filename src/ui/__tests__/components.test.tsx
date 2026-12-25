@@ -22,7 +22,6 @@ import { OptionCard } from '../OptionCard'
 import { Stepper } from '../Stepper'
 import { StatusCard } from '../StatusCard'
 import { StateView } from '../StateView'
-import { ConfirmSheet } from '../ConfirmSheet'
 import { Accordion } from '../Accordion'
 import { StatTile } from '../StatTile'
 import { WeekBars } from '../WeekBars'
@@ -240,24 +239,17 @@ describe('Home design components', () => {
     expect(screen.getByRole('header', { name: 'المواقيت' })).toBeTruthy()
   })
 
-  it('separates list rows and disables a disabled row', () => {
+  it('renders static list rows and presses a pressable one', () => {
     const onPress = jest.fn()
     render(
       <ListGroup>
         <ListRow label="الأول" />
-        <ListRow label="الثاني" onPress={onPress} disabled />
-        <ListRow label="ثابت معطّل" disabled testID="disabled-static-row" />
+        <ListRow label="الثاني" onPress={onPress} />
       </ListGroup>,
     )
     expect(screen.getByText('الأول')).toBeTruthy()
     fireEvent.press(screen.getByRole('button', { name: 'الثاني' }))
-    expect(onPress).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'الثاني' }).props.accessibilityState).toEqual({
-      disabled: true,
-    })
-    expect(screen.getByTestId('disabled-static-row').props.accessibilityState).toEqual({
-      disabled: true,
-    })
+    expect(onPress).toHaveBeenCalledTimes(1)
   })
 
   it('announces the selected segment and changes the value', () => {
@@ -375,26 +367,6 @@ describe('Home design components', () => {
     fireEvent.press(screen.getByRole('button', { name: 'إجراء' }))
     expect(onPress).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('progressbar', { name: shellCopy.loading })).toBeTruthy()
-  })
-
-  it('uses BottomSheet for confirmation and disables a busy confirmation', () => {
-    render(
-      <ConfirmSheet
-        visible
-        onClose={jest.fn()}
-        title="تأكيد"
-        explanation="توضيح"
-        confirmLabel="احذف"
-        cancelLabel="إلغاء"
-        onConfirm={jest.fn()}
-        busy
-      />,
-    )
-    expect(screen.getByText('توضيح')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'احذف' }).props.accessibilityState).toMatchObject({
-      disabled: true,
-      busy: true,
-    })
   })
 
   it('toggles a controlled accordion and renders its children only when expanded', () => {

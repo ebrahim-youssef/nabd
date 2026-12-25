@@ -319,16 +319,6 @@ export function SettingsRoute() {
         </View>
         <BatterySection />
         <SoundPreviewSection />
-        <View className="gap-3">
-          <SectionHeader title={COPY.data} />
-          <ListGroup>
-            <ListRow
-              label={COPY.backup}
-              description={COPY.backupDescription}
-              onPress={() => router.push('/backup')}
-            />
-          </ListGroup>
-        </View>
       </View>
     </ScreenContainer>
   )
