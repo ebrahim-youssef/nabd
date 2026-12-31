@@ -289,7 +289,7 @@ describe('HomeScreen', () => {
     render(<HomeScreen persisted={persisted()} />)
 
     expect(
-      screen.queryByTestId('hero-expanded') ?? screen.queryByTestId('hero-collapsed'),
+      screen.queryByTestId('hero-large-text') ?? screen.queryByTestId('hero-collapsed'),
     ).toBeTruthy()
     expect(screen.getByText('الحمد لله')).toBeTruthy()
     expect(screen.queryByTestId('current-block')).toBeNull()

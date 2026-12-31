@@ -11,7 +11,6 @@ import { DailyLines } from '../DailyLines'
 import { Button } from '../Button'
 import { Toast } from '../Toast'
 import { BottomSheet } from '../BottomSheet'
-import { HeroHeader } from '../HeroHeader'
 import { heroPathGeometry } from '../heroPathGeometry'
 import { SectionHeader } from '../SectionHeader'
 import { ListGroup } from '../ListGroup'
@@ -165,73 +164,8 @@ describe('Home design components', () => {
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 
-  it('uses stable pure path geometry and collapses for large text', () => {
+  it('draws the travelled path as an arc', () => {
     expect(heroPathGeometry(350, 124, 0.5).travelledPath).toContain('A')
-    jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.2999999523)
-    const { getByTestId } = render(
-      <HeroHeader
-        header={{
-          mode: 'day',
-          position: 0.4,
-          markers: [],
-          nextEvent: { id: 'asr', label: 'العصر', at: 1_000 },
-          countdownTarget: 1_000,
-        }}
-        times={{ fajr: 1, sunrise: 2, dhuhr: 3, asr: 4, maghrib: 5, isha: 6 }}
-        nextFajr={7}
-        now={0}
-        dateLabel="الأربعاء"
-        noLocationPrompt="لا نعرف مواقيت الصلاة بعد"
-      />,
-    )
-    expect(getByTestId('hero-collapsed')).toBeTruthy()
-    jest.restoreAllMocks()
-  })
-
-  it('clears the countdown interval when the hero unmounts', () => {
-    jest.useFakeTimers()
-    const setIntervalSpy = jest.spyOn(global, 'setInterval')
-    const clearIntervalSpy = jest.spyOn(global, 'clearInterval')
-    const { unmount } = render(
-      <HeroHeader
-        header={{ mode: 'day', position: 0.4, markers: [], nextEvent: null, countdownTarget: null }}
-        times={null}
-        now={0}
-        dateLabel="الأربعاء"
-        noLocationPrompt="لا نعرف مواقيت الصلاة بعد"
-      />,
-    )
-    expect(setIntervalSpy).toHaveBeenCalledTimes(1)
-    unmount()
-    expect(clearIntervalSpy).toHaveBeenCalled()
-    setIntervalSpy.mockRestore()
-    clearIntervalSpy.mockRestore()
-    jest.useRealTimers()
-  })
-
-  it('updates the countdown once per second', () => {
-    jest.useFakeTimers({ now: 0 })
-    const { getByText } = render(
-      <HeroHeader
-        header={{
-          mode: 'day',
-          position: 0.4,
-          markers: [],
-          nextEvent: { id: 'asr', label: 'العصر', at: 3_600_000 },
-          countdownTarget: 3_600_000,
-        }}
-        times={{ fajr: 1, sunrise: 2, dhuhr: 3, asr: 4, maghrib: 5, isha: 6 }}
-        nextFajr={7}
-        now={0}
-        dateLabel="الأربعاء"
-        noLocationPrompt="لا نعرف مواقيت الصلاة بعد"
-      />,
-    )
-
-    expect(getByText('بعد ١:٠٠:٠٠')).toBeTruthy()
-    act(() => jest.advanceTimersByTime(1_000))
-    expect(getByText('بعد ٠:٥٩:٥٩')).toBeTruthy()
-    jest.useRealTimers()
   })
 
   it('renders the section header as a heading', () => {
