@@ -1,21 +1,16 @@
+import { Location } from 'expo-location/next'
+
 import type { Coords } from './types'
 
 import { logger } from '../observability/logger'
 import { PREFERENCE_KEYS } from '../preferences/db'
 
-const REVERSE_GEOCODE_ENDPOINT = 'https://api.bigdatacloud.net/data/reverse-geocode-client'
 const COORDINATE_DECIMAL_PLACES = 2
 export const REVERSE_GEOCODE_TIMEOUT_MS = 5_000
 
 export type CityPreferenceStore = {
   read: (key: typeof PREFERENCE_KEYS.city) => Promise<string | null>
   write: (key: typeof PREFERENCE_KEYS.city, value: string, updatedAt: number) => Promise<void>
-}
-
-type ReverseGeocodeResponse = {
-  city?: unknown
-  locality?: unknown
-  principalSubdivision?: unknown
 }
 
 function cachedCity(value: string | null): string | null {
@@ -51,15 +46,6 @@ async function readCachedCity(preferences: CityPreferenceStore): Promise<CachedC
   }
 }
 
-function responseCity(data: unknown): string | null {
-  if (typeof data !== 'object' || data === null) return null
-  const response = data as ReverseGeocodeResponse
-  for (const value of [response.city, response.locality, response.principalSubdivision]) {
-    if (typeof value === 'string' && value.trim()) return value.trim()
-  }
-  return null
-}
-
 export async function resolveCityLabel(
   coordinates: Coords,
   countdownEnabled: boolean,
@@ -72,48 +58,31 @@ export async function resolveCityLabel(
   const longitude = coordinates.longitude.toFixed(COORDINATE_DECIMAL_PLACES)
   const coordinatesKey = `${latitude},${longitude}`
   const { city: cached, coordinatesKey: cachedCoordinatesKey } = await readCachedCity(preferences)
-  // ADR-0009 Amendment 1: coordinates leave the device once per place, not on every sync.
+  // ADR-0009 Amendment 1: look up a rounded location once per place, not on every sync.
   if (cached && cachedCoordinatesKey === coordinatesKey) return cached
-  const controller = new AbortController()
+
   let timedOut = false
   let timeoutId: ReturnType<typeof setTimeout> | undefined
 
   const timeout = new Promise<never>((_resolve, reject) => {
     timeoutId = setTimeout(() => {
       timedOut = true
-      controller.abort()
       reject(new Error('Reverse geocode request timed out'))
     }, REVERSE_GEOCODE_TIMEOUT_MS)
   })
 
   try {
-    const request = fetch(
-      `${REVERSE_GEOCODE_ENDPOINT}?latitude=${latitude}&longitude=${longitude}&localityLanguage=ar`,
-      { signal: controller.signal },
-    )
-    const response = await Promise.race([request, timeout])
-    if (!response.ok) {
-      logger.warn('Reverse geocode request returned a non-success status', {
-        reason: 'non-2xx',
-        status: response.status,
-      })
-      return cached
-    }
-
-    let data: unknown
-    try {
-      data = await response.json()
-    } catch {
-      logger.warn('Reverse geocode response could not be decoded', {
-        reason: 'malformed-response',
-      })
-      return cached
-    }
-
-    const city = responseCity(data)
+    const addresses = await Promise.race([
+      Location.reverseGeocode(
+        { latitude: Number(latitude), longitude: Number(longitude) },
+        { locale: 'ar' },
+      ),
+      timeout,
+    ])
+    const city = addresses.find((address) => address.city?.trim())?.city?.trim()
     if (!city) {
       logger.warn('Reverse geocode response did not contain a city', {
-        reason: 'malformed-response',
+        reason: 'no-city',
       })
       return cached
     }
@@ -130,7 +99,7 @@ export async function resolveCityLabel(
     return city
   } catch {
     logger.warn('Reverse geocode request failed', {
-      reason: timedOut ? 'timeout' : 'offline-or-network-failure',
+      reason: timedOut ? 'timeout' : 'geocoder-failure',
     })
     return cached
   } finally {

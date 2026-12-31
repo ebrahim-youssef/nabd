@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const DEVICE_SOURCE_DIRECTORY = join(__dirname, '..')
-const TEST_DIRECTORY = join(__dirname, '__tests__')
-const SCOPED_REVERSE_GEOCODE_FILE = join(DEVICE_SOURCE_DIRECTORY, 'reverseGeocode.ts')
+const TEST_DIRECTORY = __dirname
+const APP_SOURCE_DIRECTORY = join(__dirname, '..', '..')
 const NETWORK_CLIENT_MODULES = new Set([
   'axios',
   'got',
@@ -38,11 +38,19 @@ describe('device privacy boundary', () => {
     expect(importedNetworkClients).toEqual([])
   })
 
-  it('limits global network access to the ADR-scoped reverse geocoder', () => {
+  it('does not reference bigdatacloud in app source', () => {
+    const matches = sourceFiles(APP_SOURCE_DIRECTORY)
+      .filter((path) => !path.split(/[\\/]/).includes('__tests__'))
+      .filter((path) => /bigdatacloud/i.test(readFileSync(path, 'utf8')))
+
+    expect(matches).toEqual([])
+  })
+
+  it('does not use global network access in device source', () => {
     const networkClientFiles = nonTestSourceFiles().filter((path) =>
       GLOBAL_NETWORK_API_PATTERN.test(readFileSync(path, 'utf8')),
     )
 
-    expect(networkClientFiles).toEqual([SCOPED_REVERSE_GEOCODE_FILE])
+    expect(networkClientFiles).toEqual([])
   })
 })
