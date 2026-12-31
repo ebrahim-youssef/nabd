@@ -209,7 +209,7 @@ describe('buildDayPlan', () => {
       entries: [entry('fajr', true)],
     })
     expect(plan.hasTimes).toBe(false)
-    expect(plan.header).toBeNull()
+    expect(plan.phase).toBeNull()
     expect(plan.blocks.every(({ isCurrent }) => !isCurrent)).toBe(true)
     const blockIds = plan.blocks.flatMap(({ items }) => items).map(({ id }) => id)
     expect(blockIds).not.toContain('weekday-only')
@@ -262,32 +262,12 @@ describe('buildDayPlan', () => {
     expect(isUsableDayTimes(realTimes)).toBe(true)
   })
 
-  it('selects day and night header paths with strict next events and clamped positions', () => {
-    const at = (now: number) =>
-      buildDayPlan({ now, day: DAY, times, nextFajr, definition, entries: [] })
-    expect(at(times.fajr).header).toMatchObject({
-      mode: 'day',
-      position: 0,
-      nextEvent: { id: 'sunrise' },
-    })
-    expect(at(times.maghrib).header).toMatchObject({
-      mode: 'night',
-      position: 0,
-      nextEvent: { id: 'isha' },
-    })
-    const night = at(times.isha + 1)
-    expect(night.header?.markers.map(({ id }) => id)).toEqual([
-      'maghrib',
-      'isha',
-      'middleOfNight',
-      'lastThird',
-      'fajr',
-    ])
-    expect(night.header?.nextEvent?.id).toBe('middleOfNight')
-    const nightTiming = nightTimings(times.maghrib, nextFajr)
-    expect(at(nightTiming.middleOfNight).header?.nextEvent?.id).toBe('lastThird')
-    expect(at(nightTiming.lastThird).header?.nextEvent?.id).toBe('fajr')
-    expect(at(nextFajr).header).toMatchObject({ mode: 'night', position: 1, nextEvent: null })
+  it('is day from fajr until maghrib and night after it', () => {
+    const phaseAt = (now: number) =>
+      buildDayPlan({ now, day: DAY, times, nextFajr, definition, entries: [] }).phase
+    expect(phaseAt(times.fajr)).toBe('day')
+    expect(phaseAt(times.maghrib - 1)).toBe('day')
+    expect(phaseAt(times.maghrib)).toBe('night')
   })
 })
 

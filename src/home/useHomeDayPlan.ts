@@ -72,12 +72,23 @@ export function useHomeDayPlan(persisted: PersistedOnboarding): HomeDayPlan {
 
   useEffect(() => {
     const refresh = () => setNow(Date.now())
-    const timer = setInterval(refresh, PLAN_REFRESH_INTERVAL_MS)
+    let timer: ReturnType<typeof setTimeout>
+    // Prayer times fall on whole minutes, so refreshing on the minute moves the list with the header.
+    const scheduleRefresh = () => {
+      timer = setTimeout(
+        () => {
+          refresh()
+          scheduleRefresh()
+        },
+        PLAN_REFRESH_INTERVAL_MS - (Date.now() % PLAN_REFRESH_INTERVAL_MS),
+      )
+    }
+    scheduleRefresh()
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') refresh()
     })
     return () => {
-      clearInterval(timer)
+      clearTimeout(timer)
       appState.remove()
     }
   }, [])

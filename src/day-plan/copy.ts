@@ -20,10 +20,11 @@ export const TIMED_ACT_LABELS: Record<TimedActId, string> = {
 export const DAY_MARKER_LABELS = {
   fajr: 'الفجر',
   sunrise: 'الشروق',
+  duhaStart: 'بداية الضحى',
   dhuhr: 'الظهر',
   asr: 'العصر',
   maghrib: 'المغرب',
   isha: 'العشاء',
   middleOfNight: 'منتصف الليل',
-  lastThird: 'الثلث الأخير',
+  lastThird: 'بداية الثلث الأخير',
 } as const

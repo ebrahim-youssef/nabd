@@ -33,21 +33,21 @@ Tokens are copied into the repository by hand; there is no MCP sync.
 
 ## Type
 
-| Token          | Size / line height            | Family      |
-| -------------- | ----------------------------- | ----------- |
-| `screen-title` | 30px / 38px                   | Display     |
-| `prayer-name`  | 27px / 31.05px                | Display     |
-| `sheet-title`  | 22px / 30px                   | Display     |
-| `tile-count`   | 20px / 26px                   | Display     |
-| `card-title`   | 18px / 26px                   | Display     |
-| `countdown`    | 22px / 27.5px, 0.5px tracking | Sans Medium |
-| `row-label`    | 15px / 20.25px                | Sans Medium |
-| `button`       | 15px / 20px                   | Sans Bold   |
-| `body`         | 14px / 22.4px                 | Sans        |
-| `meta`         | 12.5px / 17.5px               | Sans        |
-| `caption`      | 12px / 16.2px                 | Sans        |
-| `chip`         | 11px / 16px                   | Sans Bold   |
-| `daily-line`   | 13.5px / 21.6px               | Text        |
+| Token          | Size / line height          | Family      |
+| -------------- | --------------------------- | ----------- |
+| `screen-title` | 30px / 38px                 | Display     |
+| `prayer-name`  | 27px / 36px                 | Display     |
+| `sheet-title`  | 22px / 30px                 | Display     |
+| `tile-count`   | 20px / 26px                 | Display     |
+| `card-title`   | 18px / 26px                 | Display     |
+| `countdown`    | 22px / 28px, 0.5px tracking | Sans Medium |
+| `row-label`    | 15px / 20.25px              | Sans Medium |
+| `button`       | 15px / 20px                 | Sans Bold   |
+| `body`         | 14px / 22.4px               | Sans        |
+| `meta`         | 12.5px / 17.5px             | Sans        |
+| `caption`      | 12px / 17.5px               | Sans        |
+| `chip`         | 11px / 16px                 | Sans Bold   |
+| `daily-line`   | 13.5px / 21.6px             | Text        |
 
 Font families are Thmanyah Serif Display Bold, Thmanyah Sans Regular, Thmanyah Sans Medium,
 Thmanyah Sans Bold, and Thmanyah Serif Text Regular. The license permits app embedding only.
@@ -76,7 +76,6 @@ Design weight 600 uses the Bold file because no SemiBold file is licensed.
 | Icon       |    24 |
 | Pattern    |    56 |
 | Tab bar    |    86 |
-| Hero       |   262 |
 
 Large text must remain usable at 130% and 200% text scaling.
 

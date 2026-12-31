@@ -68,16 +68,16 @@ export const RADII = {
 
 export const TYPE_SCALE = {
   'screen-title': { size: '30px', lineHeight: '38px' },
-  'prayer-name': { size: '27px', lineHeight: '31.05px' },
+  'prayer-name': { size: '27px', lineHeight: '36px' },
   'sheet-title': { size: '22px', lineHeight: '30px' },
   'tile-count': { size: '20px', lineHeight: '26px' },
   'card-title': { size: '18px', lineHeight: '26px' },
-  countdown: { size: '22px', lineHeight: '27.5px', letterSpacing: '0.5px' },
+  countdown: { size: '22px', lineHeight: '28px', letterSpacing: '0.5px' },
   'row-label': { size: '15px', lineHeight: '20.25px' },
   button: { size: '15px', lineHeight: '20px' },
   body: { size: '14px', lineHeight: '22.4px' },
   meta: { size: '12.5px', lineHeight: '17.5px' },
-  caption: { size: '12px', lineHeight: '16.2px' },
+  caption: { size: '12px', lineHeight: '17.5px' },
   chip: { size: '11px', lineHeight: '16px' },
   'daily-line': { size: '13.5px', lineHeight: '21.6px' },
 } as const
@@ -98,7 +98,6 @@ export const STAR_SIZE = 28
 export const ICON_SIZE = 24
 export const PATTERN_SIZE = 56
 export const TABBAR_HEIGHT = 86
-export const HERO_HEIGHT = 262
 
 export function useThemeColors(): ThemeColors {
   const { colorScheme } = useColorScheme()

@@ -42,7 +42,7 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
   const writeSequence = useRef(0)
   useAutoDismiss(toastRecord, setToastRecord)
   const currentBlock = plan.currentBlock ?? plan.nextBlock
-  const dateLabel = formatHeaderDate(home.day, plan.header?.mode)
+  const dateLabel = formatHeaderDate(home.day, plan.phase)
   const refreshErrorBanner = home.hasRefreshError ? (
     <RefreshErrorBanner
       message={HOME_COPY.refreshFailed}
@@ -140,9 +140,8 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
       <ScreenContainer fullBleed testID="home-shell">
         <View>
           <HeroHeader
-            currentPrayer={currentBlock?.label}
             dateLabel={dateLabel}
-            header={plan.header}
+            day={home.day}
             noLocationPrompt={HOME_COPY.noLocation}
             now={home.now}
             nextFajr={home.nextFajr}
@@ -354,10 +353,10 @@ function renderTimedAct(
   )
 }
 
-function formatHeaderDate(day: string, mode: 'day' | 'night' | undefined): string {
+function formatHeaderDate(day: string, phase: DayPlan['phase']): string {
   const [year, month, dayOfMonth] = day.split('-').map(Number)
   const dayDate = new Date(year, month - MONTH_INDEX_OFFSET, dayOfMonth, DATE_LABEL_NOON_HOUR)
-  if (mode === 'night') {
+  if (phase === 'night') {
     const nightDate = new Date(
       year,
       month - MONTH_INDEX_OFFSET,

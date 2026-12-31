@@ -43,14 +43,6 @@ export type TimedActId = 'morning-adhkar' | 'duha' | 'evening-adhkar' | 'qiyam'
 
 export type DayPlanMarker = { id: string; label: string; at: number }
 
-export type DayPlanHeader = {
-  mode: 'day' | 'night'
-  position: number
-  markers: DayPlanMarker[]
-  nextEvent: DayPlanMarker | null
-  countdownTarget: number | null
-}
-
 export type MonthlyGoalRow = {
   item: DayPlanItem
   progress: { done: number; target: number }
@@ -69,7 +61,7 @@ export type DayPlan = {
   anyTimeProgress: { done: number; total: number }
   monthly: MonthlyGoalRow[]
   progress: { done: number; required: number }
-  header: DayPlanHeader | null
+  phase: 'day' | 'night' | null
 }
 
 export type DailyLines = {
