@@ -16,7 +16,6 @@ jest.mock('lucide-react-native', () => {
     BarChart3: icon,
     BookHeart: icon,
     Clock: icon,
-    DatabaseBackup: icon,
     History: icon,
     Settings: icon,
   }
@@ -44,11 +43,16 @@ it.each([
   ['قضاء الفوائت', '/qada'],
   ['مكتبة النوايا', '/niyyat'],
   ['الإعدادات', '/settings'],
-  ['النسخ الاحتياطي', '/backup'],
 ])('opens %s', (label, href) => {
   render(<MoreRoute />)
   fireEvent.press(screen.getByText(label))
   expect(mockPush).toHaveBeenCalledWith(href)
+})
+
+it('offers no backup row', () => {
+  render(<MoreRoute />)
+  expect(screen.queryByTestId('more-row-backup')).toBeNull()
+  expect(screen.queryByText('النسخ الاحتياطي')).toBeNull()
 })
 
 it('shows the current values and version without a back button', () => {

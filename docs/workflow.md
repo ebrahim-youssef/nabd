@@ -64,8 +64,6 @@ Tests ship with the code. The mandatory native behavior checks are:
    and verify the state and append-only history.
 2. Device state matrix: cover permission, device-toggle, connectivity, API-level, OEM, lifecycle,
    and actionable-failure states for the capability being changed.
-3. Backup and restore: export and import the versioned application backup, including the durable
-   records and preferences covered by NBD-91.
 
 Pure logic, repositories, components, and integration seams use Jest and React Native Testing
 Library. Release APK behavior requires the real-device checks that
@@ -109,10 +107,9 @@ ADR-0018. Gradle must run from a normal terminal. The production smoke test is:
 3. Close and reopen the app, then confirm the wird state persists in SQLite.
 4. Exercise the relevant location, notification, alarm, and lifecycle behavior from the device
    state matrix.
-5. Export and restore the backup, then confirm the durable records and preferences remain present.
-6. Confirm no sign-in, remote sync, or Sentry behavior is required for the product flow.
+5. Confirm no sign-in, remote sync, or Sentry behavior is required for the product flow.
 
-The native release is not complete until the APK flow and the NBD-91 backup and restore check pass.
+The native release is not complete until the APK flow passes.
 
 ## Hard stops
 

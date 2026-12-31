@@ -116,6 +116,13 @@ describe('SettingsRoute', () => {
     fireEvent.press(screen.getByTestId('page-back'))
     expect(mockReplace).toHaveBeenCalledWith('/more')
   }, 10_000)
+  it('offers no backup row', async () => {
+    render(<SettingsRoute />)
+    await act(async () => {})
+    expect(screen.queryByText('النسخ الاحتياطي')).toBeNull()
+    expect(screen.queryByText('بياناتك')).toBeNull()
+  })
+
   it('writes each notification preference', () => {
     render(<SettingsRoute />)
     fireEvent.press(screen.getByRole('switch', { name: SETTINGS_COPY.notifications.enable }))

@@ -11,7 +11,6 @@ export const MORE_COPY = {
   intentions: 'مكتبة النوايا',
   intentionsDescription: 'نيّة مستحضرة لكل عمل',
   settings: 'الإعدادات',
-  backup: 'النسخ الاحتياطي',
   appName: 'نبض',
 } as const
 

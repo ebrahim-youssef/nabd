@@ -75,8 +75,7 @@ pnpm check:no-sentry
 pnpm build
 ```
 
-The required behavior checks are SQLite close and reopen persistence, the device state matrix,
-and backup and restore coverage for NBD-91. A release APK must also pass the production smoke
+The required behavior checks are SQLite close and reopen persistence and the device state matrix. A release APK must also pass the production smoke
 flow defined in `docs/workflow.md` and ADR-0016.
 
 ## Observability

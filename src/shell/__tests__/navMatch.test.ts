@@ -8,7 +8,6 @@ const MORE_PATHS = [
   '/niyyat',
   '/libraries',
   '/settings',
-  '/backup',
   '/level',
 ] as const
 

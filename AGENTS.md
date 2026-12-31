@@ -70,7 +70,7 @@ code around.
 - **SQLite is the offline source of truth.** Feature repositories in `db.ts` own SQLite access.
   UI reads live from the repository, never from a duplicated copy in a store.
 - **Tests ship with the code.** Colocated, same PR, CI-enforced. Mandatory native paths:
-  restart persistence, the device state matrix, and backup/restore.
+  restart persistence and the device state matrix.
 - **RTL-first.** CSS logical properties only (`ps-`, `pe-`, `me-`, `text-start`,
   `rounded-s-`); physical directional classes (`pl-`, `left-`) are banned.
 - **Central Logger, no `console.*`** in committed code. Logs carry full detail; users see a

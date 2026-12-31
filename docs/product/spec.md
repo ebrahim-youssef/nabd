@@ -37,8 +37,8 @@ they committed to and give them useful self-accountability and reflection over t
 8. **Qada ledger**: append-only missed-prayer debt and repayment events.
 9. **Statistics**: streaks, completion charts, summaries, per-item history, qada access, and
    date-ranged export.
-10. **Backup and restore**: versioned export and import for durable records and preferences before
-    Play publication, tracked by NBD-91.
+10. **Android backup**: the system's own backup and device transfer carry the SQLite database when
+    the user has them on. There is no in-app export or import (ADR-0023).
 
 ## Malleable wird
 
@@ -55,5 +55,5 @@ product. No other parity exception is implied by this specification.
 ## Production success
 
 The native release smoke test succeeds when a user can complete onboarding, select and use a daily
-wird, close and reopen the app with state preserved in SQLite, exercise the required device
-behavior on a release APK, and export and restore their data through the NBD-91 backup flow.
+wird, close and reopen the app with state preserved in SQLite, and exercise the required device
+behavior on a release APK.

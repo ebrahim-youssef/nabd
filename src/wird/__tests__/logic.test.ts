@@ -1,7 +1,7 @@
 import type { WirdDefinition, WirdVersion } from '../types'
 import { WIRD_LEVELS } from '../../content/levels'
 
-import { planVersionHealing } from '../logic'
+import { parseDefinition, planVersionHealing } from '../logic'
 
 const TODAY = '2026-10-18'
 
@@ -41,5 +41,27 @@ describe('planVersionHealing', () => {
     ],
   ])('returns no plan for %s', (_caseName, current) => {
     expect(planVersionHealing(current, WIRD_LEVELS, TODAY)).toBeNull()
+  })
+})
+
+describe('parseDefinition', () => {
+  const definition = WIRD_LEVELS[0].wird
+  const [first, second, ...rest] = definition.items
+  const { id: _id, ...firstWithoutId } = first
+
+  it.each([
+    ['an empty object', {}],
+    ['items that are not an array', { areas: [], items: {} }],
+    ['an item missing its id', { ...definition, items: [firstWithoutId, second, ...rest] }],
+    [
+      'two items that share an id',
+      { ...definition, items: [first, { ...second, id: first.id }, ...rest] },
+    ],
+  ])('rejects %s', (_description, value) => {
+    expect(parseDefinition(JSON.stringify(value))).toBeNull()
+  })
+
+  it('reads a valid definition', () => {
+    expect(parseDefinition(JSON.stringify(definition))).toEqual(definition)
   })
 })

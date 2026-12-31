@@ -45,7 +45,6 @@ function TabsContent() {
         <Tabs.Screen name="today" />
         <Tabs.Screen name="adhkar" />
         <Tabs.Screen name="more" />
-        <Tabs.Screen name="backup" />
         <Tabs.Screen name="level" />
         <Tabs.Screen name="libraries" />
         <Tabs.Screen name="niyyat" />

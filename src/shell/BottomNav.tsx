@@ -77,7 +77,6 @@ export function BottomNav({ isVisible = true }: { isVisible?: boolean }) {
         '/niyyat',
         '/libraries',
         '/settings',
-        '/backup',
         '/level',
       ],
       testId: 'nav-more',
