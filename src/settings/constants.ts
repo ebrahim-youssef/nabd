@@ -1,5 +1,9 @@
 export const NATIVE_SETTINGS_COPY = {
   systemTheme: 'حسب الجهاز',
+  adaptiveTheme: 'حسب الصلاة',
+  adaptiveThemeHint: 'تتغيّر الألوان مع مواقيت الصلاة على مدار اليوم.',
+  adaptiveThemeAwaitingLocation:
+    'ستتغيّر الألوان مع مواقيت الصلاة بعد تحديد موقعك. حتى ذلك الحين يتبع التطبيق مظهر الهاتف.',
   notifications: {
     silentTitle: 'التنبيه ولو كان الجهاز صامتًا',
     silentBody: 'يشغّل الأذان عبر قناة المنبّه فيُسمع رغم الوضع الصامت أو الاهتزاز.',

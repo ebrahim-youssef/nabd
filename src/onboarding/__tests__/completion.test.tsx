@@ -17,6 +17,7 @@ jest.mock('expo-router', () => {
 })
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: jest.fn() }))
 jest.mock('nativewind', () => ({
+  vars: () => ({}),
   useColorScheme: () => ({ setColorScheme: jest.fn() }),
 }))
 jest.mock('../../preferences/db', () => ({

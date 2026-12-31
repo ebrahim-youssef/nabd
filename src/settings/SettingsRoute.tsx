@@ -1,7 +1,6 @@
 import { TriangleAlert } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useSQLiteContext } from 'expo-sqlite'
-import { useColorScheme } from 'nativewind'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { AppState, View } from 'react-native'
 
@@ -20,11 +19,8 @@ import {
 import { useRefreshWirdDay } from '../day-plan/WirdTodayProvider'
 import { logger } from '../observability/logger'
 import { createPreferencesRepository, PREFERENCE_KEYS } from '../preferences/db'
-import {
-  DEFAULT_NATIVE_THEME,
-  readStoredTheme,
-  type NativeThemePreference,
-} from '../preferences/theme'
+import { useThemePreference } from '../preferences/ThemeProvider'
+import type { NativeThemePreference } from '../preferences/theme'
 import {
   CALCULATION_METHODS,
   DEFAULT_METHOD_ID,
@@ -52,6 +48,7 @@ const THEME_OPTIONS: { value: NativeThemePreference; label: string }[] = [
   { value: 'light', label: SETTINGS_COPY.appearance.light },
   { value: 'dark', label: SETTINGS_COPY.appearance.dark },
   { value: 'system', label: NATIVE_SETTINGS_COPY.systemTheme },
+  { value: 'adaptive', label: NATIVE_SETTINGS_COPY.adaptiveTheme },
 ]
 const MOMENTS: { key: NotificationMomentKey; label: string; description: string }[] = [
   {
@@ -77,12 +74,11 @@ export function SettingsRoute() {
   const database = useSQLiteContext()
   const preferences = useMemo(() => createPreferencesRepository(database), [database])
   const router = useRouter()
-  const { setColorScheme } = useColorScheme()
+  const { preference, setPreference, isAwaitingLocation } = useThemePreference()
   const refreshWirdDay = useRefreshWirdDay()
   const { currentLevelId } = useWirdLevel()
   const notifications = useNotificationSettings()
   const sync = useSyncExternalStore(subscribePrayerAlarmSyncOutcome, getPrayerAlarmSyncOutcome)
-  const [theme, setTheme] = useState<NativeThemePreference>(DEFAULT_NATIVE_THEME)
   const [methodId, setMethodId] = useState<CalculationMethodId>(DEFAULT_METHOD_ID)
   const [hydrated, setHydrated] = useState(false)
   const [methodVisible, setMethodVisible] = useState(false)
@@ -90,14 +86,8 @@ export function SettingsRoute() {
 
   useEffect(() => {
     let active = true
-    void Promise.all([
-      preferences.read(PREFERENCE_KEYS.theme),
-      preferences.read(PREFERENCE_KEYS.calculationMethod),
-    ]).then(([storedTheme, method]) => {
+    void preferences.read(PREFERENCE_KEYS.calculationMethod).then((method) => {
       if (!active) return
-      const nextTheme = readStoredTheme(storedTheme)
-      setTheme(nextTheme)
-      setColorScheme(nextTheme)
       setMethodId(
         CALCULATION_METHODS.some((entry) => entry.id === method)
           ? (method as CalculationMethodId)
@@ -108,7 +98,7 @@ export function SettingsRoute() {
     return () => {
       active = false
     }
-  }, [preferences, setColorScheme])
+  }, [preferences])
 
   useEffect(() => {
     const readStatus = () => setCountdownStatus(devicePlatform.getCountdownNotificationStatus())
@@ -119,11 +109,6 @@ export function SettingsRoute() {
     return () => subscription.remove()
   }, [])
 
-  function changeTheme(value: NativeThemePreference) {
-    setTheme(value)
-    setColorScheme(value)
-    void preferences.write(PREFERENCE_KEYS.theme, value, Date.now())
-  }
   async function changeMethod(value: CalculationMethodId) {
     setMethodId(value)
     try {
@@ -208,10 +193,17 @@ export function SettingsRoute() {
           <SectionHeader title={SETTINGS_COPY.appearance.themeTitle} />
           <SegmentedControl
             options={THEME_OPTIONS}
-            value={theme}
-            onChange={changeTheme}
+            value={preference}
+            onChange={setPreference}
             accessibilityLabel={SETTINGS_COPY.appearance.themeTitle}
           />
+          {preference === 'adaptive' ? (
+            <Text className="font-sans text-meta text-start text-mute">
+              {isAwaitingLocation
+                ? NATIVE_SETTINGS_COPY.adaptiveThemeAwaitingLocation
+                : NATIVE_SETTINGS_COPY.adaptiveThemeHint}
+            </Text>
+          ) : null}
         </View>
         <View className="gap-3">
           <SectionHeader title={COPY.wird} />
