@@ -85,6 +85,10 @@ Targets: emulator on API 32, emulator on API 36, then the owner's phone.
 ## 10. Themes
 
 - [ ] فاتح, ليلي and حسب الجهاز all apply everywhere, including notifications and widgets.
+- [ ] حسب الصلاة: the app is light from sunrise, warmer from asr, dusk from maghrib, dark from isha
+      and lightens again from fajr. It changes by itself while the app is open. Notifications and
+      widgets keep following the phone's theme.
+- [ ] حسب الصلاة without a location follows the phone's theme, and Settings says so.
 
 ## 11. Update (owner phone round only)
 
