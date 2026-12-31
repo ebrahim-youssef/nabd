@@ -5,7 +5,6 @@ import { cssToReactNativeRuntime } from 'react-native-css-interop/dist/css-to-rn
 
 import {
   DARK,
-  HERO_HEIGHT,
   ICON_SIZE,
   LIGHT,
   PATTERN_SIZE,
@@ -128,13 +127,12 @@ describe('design token parity', () => {
   })
 
   it('exports the fixed JavaScript size tokens', () => {
-    expect({ ROW_HEIGHT, STAR_SIZE, ICON_SIZE, PATTERN_SIZE, TABBAR_HEIGHT, HERO_HEIGHT }).toEqual({
+    expect({ ROW_HEIGHT, STAR_SIZE, ICON_SIZE, PATTERN_SIZE, TABBAR_HEIGHT }).toEqual({
       ROW_HEIGHT: 46,
       STAR_SIZE: 28,
       ICON_SIZE: 24,
       PATTERN_SIZE: 56,
       TABBAR_HEIGHT: 86,
-      HERO_HEIGHT: 262,
     })
   })
 
