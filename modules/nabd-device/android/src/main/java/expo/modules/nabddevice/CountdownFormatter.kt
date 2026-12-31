@@ -28,8 +28,6 @@ data class CountdownNotificationContent(
   val nextChangeAt: Long?,
   val state: CountdownState,
   val statusText: String,
-  val hijriDate: String?,
-  val city: String?,
 )
 
 private data class CountdownBoundary(
@@ -72,8 +70,6 @@ object CountdownFormatter {
           ),
           state = if (point.sunrise) CountdownState.NEUTRAL else CountdownState.AFTER_ADHAN,
           statusText = text,
-          hijriDate = hijriDate,
-          city = city,
         )
       }
     }
@@ -92,8 +88,6 @@ object CountdownFormatter {
       nextChangeAt = if (point.sunrise || isApproaching) point.at else approachingAt,
       state = if (isApproaching) CountdownState.APPROACHING else CountdownState.NEUTRAL,
       statusText = if (isApproaching) "$APPROACHING_PREFIX${point.label}" else text,
-      hijriDate = hijriDate,
-      city = city,
     )
   }
 

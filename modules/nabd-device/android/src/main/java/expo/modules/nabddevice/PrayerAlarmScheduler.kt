@@ -66,7 +66,7 @@ object PrayerAlarmScheduler {
     }
   }
 
-  private fun exactAlarmsAllowed(context: Context): Boolean {
+  internal fun exactAlarmsAllowed(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     return alarmManager.canScheduleExactAlarms()

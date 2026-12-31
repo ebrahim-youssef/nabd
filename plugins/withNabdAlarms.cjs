@@ -10,6 +10,7 @@ const PERMISSIONS = [
 const PRAYER_ALARM_RECEIVER = 'expo.modules.nabddevice.PrayerAlarmReceiver'
 const PRAYER_ACTION_RECEIVER = 'expo.modules.nabddevice.PrayerActionReceiver'
 const SYSTEM_TIME_RECEIVER = 'expo.modules.nabddevice.SystemTimeReceiver'
+const COUNTDOWN_BOUNDARY_RECEIVER = 'expo.modules.nabddevice.CountdownBoundaryReceiver'
 const WIDGET_BOUNDARY_RECEIVER = 'expo.modules.nabddevice.WidgetBoundaryReceiver'
 const WIDGET_TICK_RECEIVER = 'expo.modules.nabddevice.WidgetTickReceiver'
 const WIDGET_PROVIDER_UPDATE = 'android.appwidget.action.APPWIDGET_UPDATE'
@@ -102,6 +103,15 @@ function applyManifest(androidManifest) {
   const boundaryTarget = boundaryReceiver ?? { $: { 'android:name': WIDGET_BOUNDARY_RECEIVER } }
   boundaryTarget.$['android:exported'] = 'false'
   if (!boundaryReceiver) receivers.push(boundaryTarget)
+
+  const countdownReceiver = receivers.find(
+    (receiver) => receiver.$?.['android:name'] === COUNTDOWN_BOUNDARY_RECEIVER,
+  )
+  const countdownTarget = countdownReceiver ?? {
+    $: { 'android:name': COUNTDOWN_BOUNDARY_RECEIVER },
+  }
+  countdownTarget.$['android:exported'] = 'false'
+  if (!countdownReceiver) receivers.push(countdownTarget)
 
   const tickReceiver = receivers.find(
     (receiver) => receiver.$?.['android:name'] === WIDGET_TICK_RECEIVER,

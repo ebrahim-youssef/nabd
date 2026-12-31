@@ -170,13 +170,11 @@ class CountdownFormatterTest {
   }
 
   @Test
-  fun `preserves collapsed values and exposes date and city`() {
+  fun `trims the city and leaves the date out below API 24`() {
     val prayer = now + 60 * MINUTE_MS
     val data = payload(boundary("الظهر", prayer), city = " القاهرة ")
     val content = CountdownFormatter.format(data, now, API_23)
     assertEquals("القاهرة", content?.title)
-    assertEquals("القاهرة", content?.city)
-    assertNull(content?.hijriDate)
     assertEquals("باقي على الظهر", content?.text)
     assertFalse(content?.usesChronometer ?: true)
     assertTrue(content?.chronometerCountsDown ?: false)

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layoutDirection="rtl"
+  android:orientation="vertical">
+  <TextView
+    android:id="@+id/nabd_countdown_date"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textAlignment="viewStart"
+    android:textAppearance="@style/TextAppearance.Compat.Notification.Info" />
+  <Chronometer
+    android:id="@+id/nabd_countdown_timer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAlignment="viewStart"
+    android:textAppearance="@style/TextAppearance.Compat.Notification.Title"
+    android:textSize="32sp"
+    android:textStyle="bold" />
+  <TextView
+    android:id="@+id/nabd_countdown_status_after"
+    style="@style/NabdCountdownStatus"
+    android:background="@drawable/nabd_countdown_pill_after"
+    android:textColor="@color/nabd_countdown_after_text" />
+  <TextView
+    android:id="@+id/nabd_countdown_status_approaching"
+    style="@style/NabdCountdownStatus"
+    android:background="@drawable/nabd_countdown_pill_approaching"
+    android:textColor="@color/nabd_countdown_approaching_text" />
+  <TextView
+    android:id="@+id/nabd_countdown_status_neutral"
+    style="@style/NabdCountdownStatus"
+    android:background="@drawable/nabd_countdown_pill_neutral"
+    android:textColor="@color/nabd_countdown_neutral_text" />
+</LinearLayout>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mirrors theme/tokens.ts. -->
+<resources>
+  <color name="nabd_countdown_after_bg">#F2E5C6</color>
+  <color name="nabd_countdown_after_text">#13302A</color>
+  <color name="nabd_countdown_after_accent">#F2E5C6</color>
+  <color name="nabd_countdown_approaching_bg">#D9B25E</color>
+  <color name="nabd_countdown_approaching_text">#1A1405</color>
+  <color name="nabd_countdown_approaching_accent">#D9B25E</color>
+  <color name="nabd_countdown_neutral_bg">#183539</color>
+  <color name="nabd_countdown_neutral_text">#ECF2EE</color>
+  <color name="nabd_countdown_neutral_accent">#93A8A3</color>
+</resources>
