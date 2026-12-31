@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native'
 import { useSQLiteContext } from 'expo-sqlite'
 
 import { WIRD_LEVELS } from '../../content/levels'
@@ -7,6 +7,7 @@ import { PREFERENCE_KEYS } from '../../preferences/db'
 import type { PersistedOnboarding } from '../../onboarding/db'
 import { refreshLiveRepositoryQueries } from '../../shell/useLiveRepositoryQuery'
 import { HomeScreen } from '../HomeScreen'
+import { useHomeDayPlan } from '../useHomeDayPlan'
 import { TodayRoute } from '../../today/TodayRoute'
 
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: jest.fn() }))
@@ -206,6 +207,23 @@ describe('HomeScreen repository integration', () => {
       expect(screen.getByTestId(rowId).props.accessibilityState.checked).toBe(true)
     },
   )
+
+  it('refreshes the plan when the clock reaches the next minute', async () => {
+    jest.useFakeTimers({ now: FIXED_NOW + 40_000 })
+    try {
+      mockedUseSQLiteContext.mockReturnValue(createDatabase().database as never)
+      const onboarding = persisted()
+      const { result } = await renderHook(() => useHomeDayPlan(onboarding))
+      await act(async () => jest.advanceTimersByTime(19_000))
+      expect(result.current.now).toBe(FIXED_NOW + 40_000)
+      await act(async () => jest.advanceTimersByTime(1_000))
+      expect(result.current.now).toBe(FIXED_NOW + 60_000)
+      await act(async () => jest.advanceTimersByTime(60_000))
+      expect(result.current.now).toBe(FIXED_NOW + 120_000)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
 
   it('hides the review line when the newest stale action is already seen', async () => {
     const { database, addStaleAction, getStaleActionReadCount } = createDatabase(
