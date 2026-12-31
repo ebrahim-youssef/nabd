@@ -18,8 +18,9 @@ build reads the custodied signing properties from `~/.keys/nabd/signing.properti
    analytics SDK or Sentry integration (`pnpm check:no-sentry`). Location is used on-device for
    prayer times (`src/device/useLocationCapability.ts`, `src/prayer-times/logic.ts`). There is one
    exception to an on-device-only claim: when the user enables the countdown notification, the
-   app sends coordinates rounded to two decimal places to BigDataCloud to resolve a city label
-   (`src/device/reverseGeocode.ts`, scoped by ADR-0009 Amendment 1). Declare this transfer
+   app passes coordinates rounded to two decimal places to Android's geocoder to resolve a city
+   label. That is an online service run by the phone's provider, usually Google
+   (`src/device/reverseGeocode.ts`, scoped by ADR-0009 Amendments 1 and 2). Declare this transfer
    accurately in Data safety and the privacy policy. Do not answer that location never leaves the
    device.
 3. Complete the content rating questionnaire based on the app's devotional content and features.
@@ -39,8 +40,8 @@ plugins and Android module are:
   calculations.
 - `android.permission.ACCESS_FINE_LOCATION`: obtain precise location for local prayer-time
   calculations.
-- `android.permission.INTERNET`: request the countdown city label from the reverse-geocoding
-  service when the user enables countdown notifications.
+- `android.permission.INTERNET`: declared by the React Native and Expo template. The app itself opens no
+  network connection; the countdown city label is looked up by Android's geocoder.
 - `android.permission.MODIFY_AUDIO_SETTINGS`: select notification audio behavior for prayer alerts.
 - `android.permission.RECEIVE_BOOT_COMPLETED`: rebuild device scheduling state after reboot.
 - `android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: let the user open the system flow for

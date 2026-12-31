@@ -173,7 +173,27 @@ describe('useCountdownNotification', () => {
     await hook.result.current.sync()
 
     expect(mockedResolveCityLabel).toHaveBeenCalledTimes(2)
-    expect(mockedSet.mock.calls.map((call) => call[2])).toEqual(['القاهرة', 'الجيزة'])
+    expect(mockedSet.mock.calls.map((call) => call[2])).toEqual(['الجيزة'])
+  })
+
+  it('does not post a countdown that was switched off during the city lookup', async () => {
+    setStoredValues({ [PREFERENCE_KEYS.countdownEnabled]: '1' })
+    let resolveCity!: (city: string) => void
+    mockedResolveCityLabel.mockImplementationOnce(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveCity = resolve
+        }),
+    )
+    await renderHook(() => useCountdownNotification({ now }))
+    await waitFor(() => expect(mockedResolveCityLabel).toHaveBeenCalledTimes(1))
+
+    setStoredValues()
+    rescheduleListener?.()
+    resolveCity('القاهرة')
+
+    await waitFor(() => expect(mockedClear).toHaveBeenCalledTimes(1))
+    expect(mockedSet).not.toHaveBeenCalled()
   })
 
   it('syncs on active and removes every subscription on unmount', async () => {

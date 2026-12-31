@@ -64,6 +64,8 @@ export function useCountdownNotification(
 
       const coordinates = { latitude: location.latitude, longitude: location.longitude }
       const city = await resolveCityLabel(coordinates, true, preferences, currentTime)
+      // A change made during the lookup, such as switching the countdown off, has a sync waiting.
+      if (queuedRef.current) return
       setStatus(
         devicePlatform.setCountdownNotification(
           currentTime,

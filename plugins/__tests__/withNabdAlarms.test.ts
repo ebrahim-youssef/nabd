@@ -60,6 +60,7 @@ describe('withNabdAlarms', () => {
       'expo.modules.nabddevice.PrayerActionReceiver',
       'expo.modules.nabddevice.SystemTimeReceiver',
       'expo.modules.nabddevice.WidgetBoundaryReceiver',
+      'expo.modules.nabddevice.CountdownBoundaryReceiver',
       'expo.modules.nabddevice.WidgetTickReceiver',
       'expo.modules.nabddevice.NabdLargeWidgetProvider',
       'expo.modules.nabddevice.NabdSmallWidgetProvider',
@@ -85,11 +86,17 @@ describe('withNabdAlarms', () => {
     })
     expect(receivers[4]).toEqual({
       $: {
+        'android:name': 'expo.modules.nabddevice.CountdownBoundaryReceiver',
+        'android:exported': 'false',
+      },
+    })
+    expect(receivers[5]).toEqual({
+      $: {
         'android:name': 'expo.modules.nabddevice.WidgetTickReceiver',
         'android:exported': 'false',
       },
     })
-    expect(receivers.slice(5)).toEqual([
+    expect(receivers.slice(6)).toEqual([
       {
         $: {
           'android:name': 'expo.modules.nabddevice.NabdLargeWidgetProvider',
@@ -143,15 +150,21 @@ describe('withNabdAlarms', () => {
     expect(entries).toHaveLength(4)
     expect(entries[1].$['android:maxSdkVersion']).toBe('32')
     const receivers = manifest.manifest.application[0].receiver ?? []
-    expect(receivers).toHaveLength(7)
+    expect(receivers).toHaveLength(8)
     expect(manifest.manifest.application[0].provider).toEqual([])
     expect(receivers[4]).toEqual({
+      $: {
+        'android:name': 'expo.modules.nabddevice.CountdownBoundaryReceiver',
+        'android:exported': 'false',
+      },
+    })
+    expect(receivers[5]).toEqual({
       $: {
         'android:name': 'expo.modules.nabddevice.WidgetTickReceiver',
         'android:exported': 'false',
       },
     })
-    receivers.slice(5).forEach((receiver) => {
+    receivers.slice(6).forEach((receiver) => {
       expect(receiver['intent-filter']?.[0].action).toHaveLength(1)
       expect(receiver['meta-data']).toHaveLength(1)
     })

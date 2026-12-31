@@ -111,6 +111,8 @@ jest.mock('lucide-react-native', () => {
   }
 })
 
+jest.mock('expo-location/next', () => ({ Location: { reverseGeocode: jest.fn() } }))
+
 jest.mock('nativewind', () => ({
   useColorScheme: () => ({
     colorScheme: mockNativeWindState.colorScheme,

@@ -38,8 +38,10 @@ Decisions that shape this part:
 - In-app export and import are dropped and their code deleted ([ADR-0023](../adr/0023-no-in-app-backup-before-play.md)).
   Android Auto Backup and device transfer stay on. Nothing in the app, the store listing or the
   policy may promise more than that.
-- The city label in the countdown notification comes from the phone's own geocoder, so no
-  coordinates leave the device for it (#203).
+- The city label in the countdown notification comes from the phone's own geocoder (#203). The app
+  contacts no server for it, but Android's geocoder is an online service, usually Google's, so
+  coordinates rounded to two decimals still leave the device while the countdown is on. The Data
+  safety answers and the policy must say so.
 
 ## Part 2: device test rounds (#313)
 

@@ -56,6 +56,10 @@ Targets: emulator on API 32, emulator on API 36, then the owner's phone.
 - [ ] The status bar icon is the nabd logo in white, not a square, in light and dark themes.
 - [ ] The countdown notification (when turned on) is silent, ongoing and its time ticks.
 - [ ] Collapsed and expanded layouts show the right date, time and remaining time.
+- [ ] The expanded countdown label changes colour at the adhan, 30 minutes after it and 30 minutes
+      before the next one, and stays readable after switching between light and dark.
+- [ ] The city name appears beside the Hijri date with internet on; without a geocoder the date
+      stands alone.
 - [ ] Notifications permission denied: the app explains and offers settings; no crash.
 
 ## 7. Widgets

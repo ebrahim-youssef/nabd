@@ -87,6 +87,17 @@ Preferences (set in onboarding, editable later): master enable + per-moment togg
   the only place a coordinate leaves the device, and it is user-initiated. If a fully offline city
   name is wanted later, revisit with an on-device geocoder (no clean cross-OEM option today).
 
+## Amendment 2: the phone's geocoder replaces BigDataCloud (2026-12-31)
+
+- **What changed:** `src/device/reverseGeocode.ts` asks Android's geocoder, through
+  `expo-location/next`, for the city name in Arabic. The BigDataCloud request is gone and the app
+  makes no network request of its own.
+- **What stays from Amendment 1:** the lookup runs only while the countdown notification is on,
+  with coordinates rounded to two decimals, once per place, and falls back to the cached label.
+- **Limits:** Android's geocoder is an online service run by the phone's provider, usually Google,
+  so rounded coordinates still leave the device. A phone without a geocoder shows the Hijri date
+  alone.
+
 ## Native prayer alarms (2026-10-19)
 
 Prayer and adhkar alerts are scheduled with Android AlarmManager and posted by nabd-device.
