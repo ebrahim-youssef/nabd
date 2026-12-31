@@ -1,4 +1,5 @@
 import { useColorScheme } from 'nativewind'
+import { createContext, useContext } from 'react'
 
 export const LIGHT = {
   bg: '#F5F0E5',
@@ -128,7 +129,28 @@ export const ICON_SIZE = 24
 export const PATTERN_SIZE = 56
 export const TABBAR_HEIGHT = 86
 
+export const ThemeColorsContext = createContext<ThemeColors | null>(null)
+
+export function themeVariables(colors: ThemeColors): Record<string, string> {
+  const variables: Record<string, string> = {}
+  for (const [key, value] of Object.entries(colors)) {
+    if (value.startsWith('#')) {
+      const channels = [1, 3, 5].map((index) => parseInt(value.slice(index, index + 2), 16))
+      variables[`--color-${key}`] = channels.join(' ')
+    } else {
+      const [red, green, blue, alpha] = value
+        .slice(5, -1)
+        .split(',')
+        .map((part) => part.trim())
+      variables[`--color-${key}`] = [red, green, blue].join(' ')
+      variables[`--alpha-${key}`] = alpha
+    }
+  }
+  return variables
+}
+
 export function useThemeColors(): ThemeColors {
   const { colorScheme } = useColorScheme()
-  return colorScheme === 'dark' ? DARK : LIGHT
+  const colors = useContext(ThemeColorsContext)
+  return colors ?? (colorScheme === 'dark' ? DARK : LIGHT)
 }

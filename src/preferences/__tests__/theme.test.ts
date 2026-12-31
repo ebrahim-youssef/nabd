@@ -8,7 +8,7 @@ describe('native theme preference', () => {
     expect(readStoredTheme('invalid')).toBe('system')
   })
 
-  it.each(['light', 'dark', 'system'] as const)('accepts %s', (theme) => {
+  it.each(['light', 'dark', 'system', 'adaptive'] as const)('accepts %s', (theme) => {
     expect(readStoredTheme(theme)).toBe(theme)
   })
 })

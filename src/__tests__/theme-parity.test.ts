@@ -14,6 +14,7 @@ import {
   STAR_SIZE,
   TABBAR_HEIGHT,
   TYPE_SCALE,
+  themeVariables,
 } from '../../theme/tokens'
 
 const postcss = require('postcss')
@@ -72,6 +73,20 @@ async function compileTailwindUtilities(rawContent: string): Promise<string> {
 }
 
 describe('design token parity', () => {
+  it('matches runtime theme variables to CSS colors and alpha values', () => {
+    for (const [palette, selector] of [
+      [LIGHT, ':root'],
+      [DARK, '.dark:root'],
+    ] as const) {
+      const css = Object.fromEntries(
+        Object.entries(readVariables(selector)).filter(
+          ([key]) => key.startsWith('--color-') || key.startsWith('--alpha-'),
+        ),
+      )
+      expect(themeVariables(palette)).toEqual(css)
+    }
+  })
+
   it('keeps every semantic color and alpha in parity across JS, light CSS, dark CSS, and Tailwind', () => {
     const themes = [
       { colors: LIGHT, variables: readVariables(':root') },
