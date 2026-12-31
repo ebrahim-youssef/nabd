@@ -12,6 +12,7 @@ import {
   resolveHeaderInterval,
   resolveSecondaryMilestone,
 } from '../day-plan/headerTimeline'
+import { isUsableDayTimes } from '../day-plan/logic'
 import { moonHijriDay } from '../day-plan/moonHijriDay'
 import type { DayPlanMarker } from '../day-plan/types'
 import type { DayPrayerTimes } from '../prayer-times/logic'
@@ -91,7 +92,7 @@ export function HeroHeader({
     return () => clearTimeout(timer)
   }, [clockNow, milestoneAt, nextEventAt, now])
 
-  if (!times || !interval) {
+  if (!times || !isUsableDayTimes(times)) {
     return (
       <View
         className="min-h-[76px] justify-center rounded-b-hero bg-hero px-5 py-3"
@@ -104,10 +105,13 @@ export function HeroHeader({
     )
   }
 
-  const { start, end } = interval
+  // No interval here means isha has started and there is no later fajr to count down to.
+  const currentId = interval?.start.id ?? 'isha'
+  const end = interval?.end ?? null
   const isLargeText = PixelRatio.getFontScale() >= LARGE_FONT_SCALE - FONT_SCALE_FLOAT_TOLERANCE
   const strip = makeStrip(times, end)
-  const countdown = formatRemaining(end.at - clockNow)
+  const title = end?.label ?? DAY_MARKER_LABELS.isha
+  const countdown = end ? formatRemaining(end.at - clockNow) : null
   const milestoneLine = milestone
     ? `${milestone.label} ${formatRemaining(milestone.at - clockNow)}`
     : null
@@ -129,21 +133,26 @@ export function HeroHeader({
       key={entry.id}
       entry={entry}
       wraps={isLargeText}
-      state={entry.id === start.id ? 'current' : entry.id === end.id ? 'next' : 'other'}
+      state={entry.id === currentId ? 'current' : entry.id === end?.id ? 'next' : 'other'}
     />
   ))
 
-  if (isLargeText) {
+  if (isLargeText || !interval) {
     return (
-      <View className="gap-3 rounded-b-hero bg-hero px-5 pb-5 pt-[22px]" testID="hero-large-text">
+      <View
+        className="gap-3 rounded-b-hero bg-hero px-5 pb-5 pt-[22px]"
+        testID={interval ? 'hero-large-text' : 'hero-no-countdown'}
+      >
         {topRow}
         <View>
           <Text className="font-display text-hero-ink" style={LARGE_TEXT_STYLE.name}>
-            {end.label}
+            {title}
           </Text>
-          <Text className="-mt-2 font-sans-medium text-gold" style={LARGE_TEXT_STYLE.countdown}>
-            {countdown}
-          </Text>
+          {countdown ? (
+            <Text className="-mt-2 font-sans-medium text-gold" style={LARGE_TEXT_STYLE.countdown}>
+              {countdown}
+            </Text>
+          ) : null}
           {milestoneLine ? (
             <Text className="-mt-1 font-sans text-hero-mute" style={LARGE_TEXT_STYLE.caption}>
               {milestoneLine}
@@ -192,10 +201,11 @@ export function HeroHeader({
         <Rect fill="url(#home-star-pattern)" height="100%" width="100%" />
       </Svg>
       {topRow}
-      <View className="mt-1 h-[124px]">
+      <View className="mt-1 min-h-[124px]">
         <Svg
           accessible={false}
           height={ARC_HEIGHT}
+          style={{ position: 'absolute', top: 0 }}
           viewBox={`0 0 ${HERO_WIDTH} ${ARC_HEIGHT}`}
           width="100%"
         >
@@ -244,8 +254,8 @@ export function HeroHeader({
             />
           )}
         </Svg>
-        <View className="absolute inset-x-0 top-10 items-center">
-          <Text className="font-display text-prayer-name text-hero-ink">{end.label}</Text>
+        <View className="items-center pt-10">
+          <Text className="font-display text-prayer-name text-hero-ink">{title}</Text>
           <Text className="font-sans-medium text-countdown text-gold">{countdown}</Text>
           {milestoneLine ? (
             <Text className="font-sans text-caption text-hero-mute">{milestoneLine}</Text>
@@ -292,7 +302,7 @@ function StripCell({
 }
 
 // After isha the coming fajr replaces the one that has passed and moves to the end.
-function makeStrip(times: DayPrayerTimes, end: DayPlanMarker): DayPlanMarker[] {
+function makeStrip(times: DayPrayerTimes, end: DayPlanMarker | null): DayPlanMarker[] {
   const fajr = { id: 'fajr', label: DAY_MARKER_LABELS.fajr, at: times.fajr }
   const rest = [
     { id: 'sunrise', label: DAY_MARKER_LABELS.sunrise, at: times.sunrise },
@@ -301,7 +311,7 @@ function makeStrip(times: DayPrayerTimes, end: DayPlanMarker): DayPlanMarker[] {
     { id: 'maghrib', label: DAY_MARKER_LABELS.maghrib, at: times.maghrib },
     { id: 'isha', label: DAY_MARKER_LABELS.isha, at: times.isha },
   ]
-  return end.id === 'fajr' ? [...rest, end] : [fajr, ...rest]
+  return end?.id === 'fajr' ? [...rest, end] : [fajr, ...rest]
 }
 
 // One extra millisecond moves past the exact minute, where the text still shows the old value.

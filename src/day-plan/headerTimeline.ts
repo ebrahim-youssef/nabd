@@ -8,14 +8,16 @@ const MINUTE_MS = 60_000
 const MINUTES_PER_HOUR = 60
 
 // The header's clock and the wird day turn over in separate renders. Holding the clock inside the
-// given day keeps the times on screen until the new day arrives.
+// given day keeps the times on screen until the new day arrives. In northern summers fajr can come
+// before midnight while the day only turns over at midnight, so the hold ends after a minute.
 export function clampToWirdDay(
   now: number,
   times: DayPrayerTimes,
   nextFajr: number | null,
 ): number {
-  const lastMoment = nextFajr !== null && nextFajr > times.isha ? nextFajr - 1 : now
-  return Math.max(times.fajr, Math.min(now, lastMoment))
+  const isTurningOver =
+    nextFajr !== null && nextFajr > times.isha && nextFajr <= now && now < nextFajr + MINUTE_MS
+  return isTurningOver ? nextFajr - 1 : Math.max(times.fajr, now)
 }
 
 export function resolveHeaderInterval(
@@ -24,30 +26,22 @@ export function resolveHeaderInterval(
   nextFajr: number | null,
 ): { start: DayPlanMarker; end: DayPlanMarker; progress: number } | null {
   if (!isUsableDayTimes(times) || !Number.isFinite(now)) return null
-  const events = [
+  const events: DayPlanMarker[] = [
     { id: 'fajr', label: DAY_MARKER_LABELS.fajr, at: times.fajr },
     { id: 'sunrise', label: DAY_MARKER_LABELS.sunrise, at: times.sunrise },
     { id: 'dhuhr', label: DAY_MARKER_LABELS.dhuhr, at: times.dhuhr },
     { id: 'asr', label: DAY_MARKER_LABELS.asr, at: times.asr },
     { id: 'maghrib', label: DAY_MARKER_LABELS.maghrib, at: times.maghrib },
     { id: 'isha', label: DAY_MARKER_LABELS.isha, at: times.isha },
-    { id: 'fajr', label: DAY_MARKER_LABELS.fajr, at: nextFajr },
   ]
+  if (nextFajr !== null && Number.isFinite(nextFajr) && nextFajr > times.isha) {
+    events.push({ id: 'fajr', label: DAY_MARKER_LABELS.fajr, at: nextFajr })
+  }
   for (let index = 0; index < events.length - 1; index += 1) {
     const start = events[index]
     const end = events[index + 1]
-    if (
-      start.at !== null &&
-      end.at !== null &&
-      (index < events.length - 2 || (Number.isFinite(end.at) && end.at > times.isha)) &&
-      start.at <= now &&
-      now < end.at
-    ) {
-      return {
-        start: { ...start, at: start.at },
-        end: { ...end, at: end.at },
-        progress: (now - start.at) / (end.at - start.at),
-      }
+    if (start.at <= now && now < end.at) {
+      return { start, end, progress: (now - start.at) / (end.at - start.at) }
     }
   }
   return null
@@ -68,11 +62,15 @@ export function resolveSecondaryMilestone(
   const duha = times.sunrise + DUHA_START_AFTER_SUNRISE_MS
   if (times.fajr <= now && now < duha)
     return { id: 'duhaStart', label: DAY_MARKER_LABELS.duhaStart, at: duha }
-  const maghrib = times.maghrib
-  const fajr = nextFajr
-  if (fajr === null || !Number.isFinite(fajr) || fajr <= times.isha || now < maghrib || now >= fajr)
+  if (
+    nextFajr === null ||
+    !Number.isFinite(nextFajr) ||
+    nextFajr <= times.isha ||
+    now < times.maghrib ||
+    now >= nextFajr
+  )
     return null
-  const night = nightTimings(maghrib, fajr)
+  const night = nightTimings(times.maghrib, nextFajr)
   if (now < night.middleOfNight)
     return { id: 'middleOfNight', label: DAY_MARKER_LABELS.middleOfNight, at: night.middleOfNight }
   if (now < night.lastThird)

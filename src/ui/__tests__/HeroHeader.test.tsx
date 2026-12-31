@@ -93,7 +93,7 @@ describe('HeroHeader', () => {
   })
 
   it.each([
-    ['before the new day arrives', times.isha, nextFajr + 1],
+    ['before the new day arrives', times.isha, nextFajr - MINUTE],
     ['when the new day arrives first', times.fajr - 30_000, times.fajr - 30_000],
   ])('keeps the times on screen at fajr %s', async (_case, now, clock) => {
     jest.setSystemTime(clock)
@@ -101,6 +101,20 @@ describe('HeroHeader', () => {
     await act(async () => jest.advanceTimersByTime(MINUTE + 1))
     expect(screen.getByTestId('hero-expanded')).toBeTruthy()
     expect(screen.queryByText(noLocationPrompt)).toBeNull()
+  })
+
+  it.each([
+    ['fajr is not after isha', times.isha, times.isha],
+    ['fajr passed before the day turned over', times.isha + 6 * MINUTE, times.isha + 5 * MINUTE],
+    ['there is no next fajr', times.isha + HOUR, null],
+  ])('keeps the times without a countdown when %s', async (_case, now, earlyFajr) => {
+    jest.setSystemTime(now)
+    await render(hero(now, { nextFajr: earlyFajr }))
+    expect(screen.queryByText(noLocationPrompt)).toBeNull()
+    expect(screen.queryByText(/بعد/)).toBeNull()
+    expect(screen.getByText('الأربعاء')).toBeTruthy()
+    expect(screen.getByLabelText(/^العشاء .*الوقت الحالي$/)).toBeTruthy()
+    expect(screen.getAllByLabelText(/^(الفجر|الشروق|الظهر|العصر|المغرب|العشاء) /)).toHaveLength(6)
   })
 
   it('advances the moon at maghrib without waiting for the parent', async () => {
