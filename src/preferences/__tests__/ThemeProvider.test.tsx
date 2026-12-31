@@ -9,6 +9,7 @@ const mockRead = jest.fn()
 const mockWrite = jest.fn()
 const mockSetScheme = jest.fn()
 const mockError = jest.fn()
+const mockHideSplash = jest.fn()
 const mockDatabase = {}
 let mockTimes: Record<string, number> | null = null
 
@@ -16,6 +17,7 @@ jest.mock('nativewind', () => ({
   vars: () => ({}),
   useColorScheme: () => ({ colorScheme: 'light', setColorScheme: mockSetScheme }),
 }))
+jest.mock('expo-splash-screen', () => ({ hideAsync: () => mockHideSplash() }))
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDatabase }))
 jest.mock('../db', () => ({
   PREFERENCE_KEYS: { theme: 'theme' },
@@ -36,6 +38,7 @@ function Child() {
       <Text testID="preference">{preference}</Text>
       <Text testID="awaiting">{String(isAwaitingLocation)}</Text>
       <Text onPress={() => setPreference('dark')}>choose dark</Text>
+      <Text onPress={() => setPreference('light')}>choose light</Text>
       <Text onPress={() => setCount(count + 1)}>{`count ${count}`}</Text>
     </>
   )
@@ -73,8 +76,10 @@ describe('ThemeProvider', () => {
       </ThemeProvider>,
     )
     expect(screen.queryByTestId('preference')).toBeNull()
+    expect(mockHideSplash).not.toHaveBeenCalled()
     await act(async () => resolve('dark'))
     expect(screen.getByTestId('preference')).toHaveTextContent('dark')
+    expect(mockHideSplash).toHaveBeenCalledTimes(1)
   })
 
   it('uses system after timeout and applies a late read', async () => {
@@ -189,5 +194,27 @@ describe('ThemeProvider', () => {
     expect(mockWrite).toHaveBeenCalledWith('theme', 'dark', expect.any(Number))
     expect(mockError).toHaveBeenCalledWith('Native theme preference write failed', error)
     expect(screen.getByTestId('preference')).toHaveTextContent('dark')
+  })
+
+  it('saves quick choices one after the other', async () => {
+    let finishFirstWrite!: () => void
+    mockWrite.mockReturnValueOnce(
+      new Promise<void>((done) => {
+        finishFirstWrite = done
+      }),
+    )
+    render(
+      <ThemeProvider>
+        <Child />
+      </ThemeProvider>,
+    )
+    await settle()
+    fireEvent.press(screen.getByText('choose dark'))
+    fireEvent.press(screen.getByText('choose light'))
+    await settle()
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    await act(async () => finishFirstWrite())
+    await settle()
+    expect(mockWrite).toHaveBeenLastCalledWith('theme', 'light', expect.any(Number))
   })
 })

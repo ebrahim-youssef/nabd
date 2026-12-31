@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { View } from 'react-native'
+import { hideAsync as hideSplashAsync } from 'expo-splash-screen'
 import { useSQLiteContext } from 'expo-sqlite'
 import { useColorScheme, vars } from 'nativewind'
 
@@ -20,6 +21,7 @@ import {
   themeVariables,
 } from '../../theme/tokens'
 import { useWirdDayTimes } from '../day-plan/WirdTodayProvider'
+import { queueWrite } from '../db/writeQueue'
 import { logger } from '../observability/logger'
 import { createPreferencesRepository, PREFERENCE_KEYS } from './db'
 import { readStoredTheme, type NativeThemePreference } from './theme'
@@ -84,6 +86,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [ready, scheme, setColorScheme])
 
   useEffect(() => {
+    if (ready) void hideSplashAsync()
+  }, [ready])
+
+  useEffect(() => {
     if (!ready || resolved?.changesAt == null) return
     const timeout = setTimeout(
       () => setTick((value) => value + 1),
@@ -95,9 +101,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   function setPreference(value: NativeThemePreference) {
     chosen.current = true
     setPreferenceState(value)
-    void repository.write(PREFERENCE_KEYS.theme, value, Date.now()).catch((cause: unknown) => {
-      logger.error('Native theme preference write failed', cause)
-    })
+    void queueWrite(() => repository.write(PREFERENCE_KEYS.theme, value, Date.now())).catch(
+      (cause: unknown) => {
+        logger.error('Native theme preference write failed', cause)
+      },
+    )
   }
 
   if (!ready) return null
