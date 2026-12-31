@@ -57,18 +57,18 @@ Afternoon and Dusk change only these tokens:
 
 | Token          | Size / line height          | Family      |
 | -------------- | --------------------------- | ----------- |
-| `screen-title` | 30px / 38px                 | Display     |
-| `prayer-name`  | 27px / 36px                 | Display     |
-| `sheet-title`  | 22px / 30px                 | Display     |
-| `tile-count`   | 20px / 26px                 | Display     |
-| `card-title`   | 18px / 26px                 | Display     |
+| `screen-title` | 30px / 48px                 | Display     |
+| `prayer-name`  | 27px / 43px                 | Display     |
+| `sheet-title`  | 22px / 35px                 | Display     |
+| `tile-count`   | 20px / 32px                 | Display     |
+| `card-title`   | 18px / 29px                 | Display     |
 | `countdown`    | 22px / 28px, 0.5px tracking | Sans Medium |
-| `row-label`    | 15px / 20.25px              | Sans Medium |
-| `button`       | 15px / 20px                 | Sans Bold   |
+| `row-label`    | 15px / 24px                 | Sans Medium |
+| `button`       | 15px / 24px                 | Sans Bold   |
 | `body`         | 14px / 22.4px               | Sans        |
-| `meta`         | 12.5px / 17.5px             | Sans        |
-| `caption`      | 12px / 17.5px               | Sans        |
-| `chip`         | 11px / 16px                 | Sans Bold   |
+| `meta`         | 12.5px / 20px               | Sans        |
+| `caption`      | 12px / 19px                 | Sans        |
+| `chip`         | 11px / 18px                 | Sans Bold   |
 | `daily-line`   | 13.5px / 21.6px             | Text        |
 
 Font families are Thmanyah Serif Display Bold, Thmanyah Sans Regular, Thmanyah Sans Medium,
@@ -77,6 +77,9 @@ Keep the files only in the git-ignored `assets/fonts/thmanyah/` directory; never
 them. Copy the five OTFs there locally; release build scripts stop when a file is missing, empty,
 or smaller than 1 KB.
 Design weight 600 uses the Bold file because no SemiBold file is licensed.
+
+Line heights leave room for ي in final form, the deepest letter in the Thmanyah fonts. Android cuts
+whatever falls below the last line, so do not go under these values.
 
 ## Radius and size
 

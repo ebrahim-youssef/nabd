@@ -97,18 +97,18 @@ export const RADII = {
 } as const
 
 export const TYPE_SCALE = {
-  'screen-title': { size: '30px', lineHeight: '38px' },
-  'prayer-name': { size: '27px', lineHeight: '36px' },
-  'sheet-title': { size: '22px', lineHeight: '30px' },
-  'tile-count': { size: '20px', lineHeight: '26px' },
-  'card-title': { size: '18px', lineHeight: '26px' },
+  'screen-title': { size: '30px', lineHeight: '48px' },
+  'prayer-name': { size: '27px', lineHeight: '43px' },
+  'sheet-title': { size: '22px', lineHeight: '35px' },
+  'tile-count': { size: '20px', lineHeight: '32px' },
+  'card-title': { size: '18px', lineHeight: '29px' },
   countdown: { size: '22px', lineHeight: '28px', letterSpacing: '0.5px' },
-  'row-label': { size: '15px', lineHeight: '20.25px' },
-  button: { size: '15px', lineHeight: '20px' },
+  'row-label': { size: '15px', lineHeight: '24px' },
+  button: { size: '15px', lineHeight: '24px' },
   body: { size: '14px', lineHeight: '22.4px' },
-  meta: { size: '12.5px', lineHeight: '17.5px' },
-  caption: { size: '12px', lineHeight: '17.5px' },
-  chip: { size: '11px', lineHeight: '16px' },
+  meta: { size: '12.5px', lineHeight: '20px' },
+  caption: { size: '12px', lineHeight: '19px' },
+  chip: { size: '11px', lineHeight: '18px' },
   'daily-line': { size: '13.5px', lineHeight: '21.6px' },
 } as const
 
