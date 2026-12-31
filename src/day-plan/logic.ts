@@ -5,14 +5,12 @@ import { INTENTIONS_LIBRARY } from '../content/intentions'
 import { GENERAL_ADHKAR } from '../content/general-adhkar'
 import type { DayPrayerTimes } from '../prayer-times/logic'
 import type { DayId, WirdDefinition, WirdEntry, WirdItem } from '../wird/types'
-import { DAY_MARKER_LABELS, FRIDAY_DHUHR_LABEL, PRAYER_LABELS, TIMED_ACT_LABELS } from './copy'
+import { FRIDAY_DHUHR_LABEL, PRAYER_LABELS, TIMED_ACT_LABELS } from './copy'
 import type {
   DailyLines,
   DayPlan,
-  DayPlanHeader,
   DayPlanInput,
   DayPlanItem,
-  DayPlanMarker,
   DayPlanTimedAct,
   DayPlanWindow,
   PrayerId,
@@ -246,37 +244,6 @@ function contains(window: DayPlanWindow | null, now: number): boolean {
   return window !== null && window.start <= now && now < window.end
 }
 
-function dayHeader(now: number, times: DayPrayerTimes, nextFajr: number): DayPlanHeader {
-  const night = nightTimings(times.maghrib, nextFajr)
-  const dayMarkers: DayPlanMarker[] = [
-    { id: 'fajr', label: DAY_MARKER_LABELS.fajr, at: times.fajr },
-    { id: 'sunrise', label: DAY_MARKER_LABELS.sunrise, at: times.sunrise },
-    { id: 'dhuhr', label: DAY_MARKER_LABELS.dhuhr, at: times.dhuhr },
-    { id: 'asr', label: DAY_MARKER_LABELS.asr, at: times.asr },
-    { id: 'maghrib', label: DAY_MARKER_LABELS.maghrib, at: times.maghrib },
-  ]
-  const nightMarkers: DayPlanMarker[] = [
-    { id: 'maghrib', label: DAY_MARKER_LABELS.maghrib, at: times.maghrib },
-    { id: 'isha', label: DAY_MARKER_LABELS.isha, at: times.isha },
-    { id: 'middleOfNight', label: DAY_MARKER_LABELS.middleOfNight, at: night.middleOfNight },
-    { id: 'lastThird', label: DAY_MARKER_LABELS.lastThird, at: night.lastThird },
-    { id: 'fajr', label: DAY_MARKER_LABELS.fajr, at: nextFajr },
-  ]
-  const isDay = times.fajr <= now && now < times.maghrib
-  const start = isDay ? times.fajr : times.maghrib
-  const end = isDay ? times.maghrib : nextFajr
-  const position = now < times.fajr ? 0 : Math.max(0, Math.min(1, (now - start) / (end - start)))
-  const allMarkers = [...dayMarkers, ...nightMarkers].sort((a, b) => a.at - b.at)
-  const nextEvent = allMarkers.find((marker) => marker.at > now) ?? null
-  return {
-    mode: isDay ? 'day' : 'night',
-    position,
-    markers: isDay ? dayMarkers : nightMarkers,
-    nextEvent,
-    countdownTarget: nextEvent?.at ?? null,
-  }
-}
-
 export function buildDayPlan(input: DayPlanInput): DayPlan {
   const { now, day, times, nextFajr, definition, entries } = input
   const monthEntries = input.monthEntries ?? []
@@ -292,7 +259,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
       nextBlock: null,
       openTimedActs: [],
       unrecorded: [],
-      header: null,
+      phase: null,
     }
   }
 
@@ -317,7 +284,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
     nextBlock,
     openTimedActs,
     unrecorded,
-    header: dayHeader(now, windows.times, windows.nextFajr),
+    phase: windows.times.fajr <= now && now < windows.times.maghrib ? 'day' : 'night',
   }
 }
 
