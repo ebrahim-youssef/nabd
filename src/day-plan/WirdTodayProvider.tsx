@@ -128,7 +128,9 @@ export function WirdTodayProvider({ children }: { children: ReactNode }) {
     hasUsableTimes && times
       ? now < times.fajr
         ? times.fajr
-        : (nextDayTimes?.fajr ?? times.fajr)
+        : nextDayTimes && Number.isFinite(nextDayTimes.fajr) && nextDayTimes.fajr > now
+          ? nextDayTimes.fajr
+          : nextLocalMidnight(date)
       : nextLocalMidnight(date)
 
   useEffect(() => {
