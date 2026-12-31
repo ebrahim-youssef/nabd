@@ -7,12 +7,12 @@ export const LIGHT = {
   line: '#E7DECB',
   track: '#EDE5D3',
   ink: '#13302A',
-  mute: '#5B6B64',
+  mute: '#596962',
   hero: '#0B3A32',
   'hero-ink': '#F2E5C6',
   'hero-mute': '#B9C9C2',
   gold: '#CFA552',
-  'gold-ink': '#8A6620',
+  'gold-ink': '#825F1C',
   progress: '#8A6620',
   accent: '#114A40',
   'on-accent': '#FFFFFF',
@@ -53,6 +53,35 @@ export const DARK = {
 } as const
 
 export type ThemeColors = { [Key in keyof typeof LIGHT]: string }
+
+export const AFTERNOON: ThemeColors = {
+  ...LIGHT,
+  bg: '#E8DCC3',
+  surface: '#FAF3E3',
+  now: '#F3E8CF',
+  line: '#D9CBAC',
+  track: '#DFD2B5',
+  mute: '#4A5953',
+  'gold-ink': '#6F5016',
+  progress: '#6F5016',
+  box: '#83714F',
+  hero: '#0A332C',
+}
+
+export const DUSK: ThemeColors = {
+  ...DARK,
+  bg: '#152E30',
+  surface: '#1E3B3D',
+  now: '#234345',
+  line: '#2D5052',
+  track: '#2D5052',
+  mute: '#ACBFBA',
+  'gold-ink': '#DEB763',
+  hero: '#0A1F22',
+  'hero-mute': '#A0B3AE',
+  box: '#8AA8A9',
+  tick: '#152E30',
+}
 
 export const RADII = {
   control: 10,
