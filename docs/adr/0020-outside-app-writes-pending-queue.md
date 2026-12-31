@@ -2,6 +2,8 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
+- **Amended:** in-app export and import were removed by
+  [ADR-0023](0023-no-in-app-backup-before-play.md), so the backup sentence below no longer applies.
 
 ## Context
 

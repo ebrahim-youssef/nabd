@@ -1,5 +1,9 @@
 # NBD-89a owner device checklist
 
+> Historical. Use [`docs/release/device-check-list.md`](../release/device-check-list.md) for current
+> releases. The restore and backup rows here describe a feature removed by
+> [ADR-0023](../adr/0023-no-in-app-backup-before-play.md).
+
 Install the release APK built locally with `pnpm --filter apps-native build:apk`. Uninstall any
 older nabd build first unless a row says otherwise. Mark each row pass or fail and note the Android
 version and phone model once at the top.
