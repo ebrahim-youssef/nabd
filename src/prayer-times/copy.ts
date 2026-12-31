@@ -26,7 +26,8 @@ export const COPY = {
   location: 'الموقع',
   locationReady: 'تم تحديد الموقع.',
   refreshLocation: 'تحديث الموقع',
-  locationPrivacy: 'يُحسب الأذان على جهازك ولا يغادر موقعك الجهاز أبدًا.',
+  locationPrivacy:
+    'تُحسب المواقيت على جهازك. لا يخرج موقعك منه إلا إن فعّلت إشعار العدّ التنازلي، فيُرسل موقع تقريبي إلى خدمة العناوين في نظام هاتفك لمعرفة اسم مدينتك.',
   now: 'الآن',
   ready: 'جاهز. الأوقات تُحدَّث كل دقيقة.',
   elapsed: (label: string, duration: string) => `مضى على ${label} ${duration}`,
