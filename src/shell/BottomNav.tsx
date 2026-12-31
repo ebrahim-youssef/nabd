@@ -27,8 +27,7 @@ type NavItem = {
 
 const MIN_BOTTOM_PADDING = 12
 const ICON_STROKE_WIDTH = 1.7
-// Tabs are 72px wide; the slop keeps the whole column a comfortable touch target.
-const TAB_HIT_SLOP = { top: 10, bottom: 10, left: 8, right: 8 }
+const TAB_HIT_SLOP = { top: 10, bottom: 10 }
 export const BOTTOM_NAV_CLEARANCE = TABBAR_HEIGHT
 
 export function BottomNav({ isVisible = true }: { isVisible?: boolean }) {
@@ -86,7 +85,7 @@ export function BottomNav({ isVisible = true }: { isVisible?: boolean }) {
   return (
     <View
       accessibilityLabel={shellCopy.navAriaLabel}
-      className="absolute inset-x-0 bottom-0 z-40 flex-row justify-around rounded-t-tabs bg-hero px-3 pt-2.5 dark:border-t dark:border-line"
+      className="absolute inset-x-0 bottom-0 z-40 flex-row rounded-t-tabs bg-hero px-3 pt-2.5 dark:border-t dark:border-line"
       style={{ minHeight: TABBAR_HEIGHT, paddingBottom: Math.max(bottom, MIN_BOTTOM_PADDING) }}
       testID="bottom-nav"
     >
@@ -97,7 +96,7 @@ export function BottomNav({ isVisible = true }: { isVisible?: boolean }) {
             accessibilityLabel={label}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            className="w-[72px] items-center gap-1"
+            className="flex-1 items-center gap-1"
             hitSlop={TAB_HIT_SLOP}
             key={href}
             onPress={() => router.navigate(href)}
@@ -110,7 +109,7 @@ export function BottomNav({ isVisible = true }: { isVisible?: boolean }) {
               strokeWidth={ICON_STROKE_WIDTH}
             />
             <Text
-              className={`font-sans-medium text-caption ${active ? 'text-gold' : 'text-hero-mute'}`}
+              className={`text-center font-sans-medium text-caption ${active ? 'text-gold' : 'text-hero-mute'}`}
             >
               {label}
             </Text>

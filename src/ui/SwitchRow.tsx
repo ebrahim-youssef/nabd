@@ -33,15 +33,17 @@ export function SwitchRow({
         <Text className="font-sans-medium text-row-label text-ink">{label}</Text>
         {description ? <Text className="font-sans text-meta text-mute">{description}</Text> : null}
       </View>
-      <Switch
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        onValueChange={() => undefined}
-        pointerEvents="none"
-        trackColor={{ false: theme.track, true: theme.accent }}
-        thumbColor={theme.surface}
-        value={value}
-      />
+      {/* The native switch takes touches even with its own pointerEvents="none". */}
+      <View pointerEvents="none">
+        <Switch
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onValueChange={() => undefined}
+          trackColor={{ false: theme.track, true: theme.accent }}
+          thumbColor={theme.surface}
+          value={value}
+        />
+      </View>
     </Pressable>
   )
 }
