@@ -17,6 +17,7 @@ jest.mock('../wird/CompletionCelebration', () => ({ CompletionCelebration: () =>
 jest.mock('../day-plan/WirdTodayProvider', () => ({
   WirdTodayProvider: ({ children }: { children: ReactNode }) => children,
   useWirdToday: () => '2026-09-14',
+  useWirdDayTimes: () => null,
 }))
 
 const mockSQLiteState = {
@@ -114,6 +115,7 @@ jest.mock('lucide-react-native', () => {
 jest.mock('expo-location/next', () => ({ Location: { reverseGeocode: jest.fn() } }))
 
 jest.mock('nativewind', () => ({
+  vars: () => ({}),
   useColorScheme: () => ({
     colorScheme: mockNativeWindState.colorScheme,
     setColorScheme: jest.fn(),

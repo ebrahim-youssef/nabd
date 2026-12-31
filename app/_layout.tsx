@@ -15,6 +15,7 @@ import { WidgetSnapshotWriterBootstrap } from '../src/device/WidgetSnapshotWrite
 import { logger } from '../src/observability/logger'
 import { DatabaseError, DatabaseLoading } from '../src/shell/DatabaseStatus'
 import { WirdTodayProvider } from '../src/day-plan/WirdTodayProvider'
+import { ThemeProvider } from '../src/preferences/ThemeProvider'
 
 I18nManager.allowRTL(true)
 I18nManager.forceRTL(true)
@@ -68,11 +69,13 @@ function RootLayout() {
         onInit={initializeDatabase}
       >
         <WirdTodayProvider>
-          <PrayerAlarmsBootstrap />
-          <WidgetSnapshotWriterBootstrap />
-          <PrayerActionDrainBootstrap />
-          <CountdownNotificationBootstrap />
-          <Stack screenOptions={{ headerShown: false }} />
+          <ThemeProvider>
+            <PrayerAlarmsBootstrap />
+            <WidgetSnapshotWriterBootstrap />
+            <PrayerActionDrainBootstrap />
+            <CountdownNotificationBootstrap />
+            <Stack screenOptions={{ headerShown: false }} />
+          </ThemeProvider>
         </WirdTodayProvider>
       </SQLiteProvider>
     </>
