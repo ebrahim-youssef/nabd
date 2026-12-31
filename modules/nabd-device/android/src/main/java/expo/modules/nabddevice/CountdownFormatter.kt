@@ -7,13 +7,17 @@ import org.json.JSONObject
 import java.util.Date
 
 private const val AFTER_WINDOW_MS = 30 * 60 * 1000L
+private const val APPROACHING_WINDOW_MS = 30 * 60 * 1000L
 private const val API_LEVEL_WITH_ISLAMIC_CALENDAR = 24
 private const val HIJRI_LOCALE = "ar@calendar=islamic-umalqura"
 private const val ADHAN_PREFIX = "أذّن "
+private const val APPROACHING_PREFIX = "اقترب أذان "
 private const val SUNRISE_LABEL = "الشروق"
 private const val REMAINING_PREFIX = "باقي "
 private const val ON_PREFIX = "على "
 private val ARABIC_DIGITS = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+
+enum class CountdownState { AFTER_ADHAN, NEUTRAL, APPROACHING }
 
 data class CountdownNotificationContent(
   val title: String?,
@@ -22,6 +26,10 @@ data class CountdownNotificationContent(
   val chronometerCountsDown: Boolean,
   val whenMillis: Long?,
   val nextChangeAt: Long?,
+  val state: CountdownState,
+  val statusText: String,
+  val hijriDate: String?,
+  val city: String?,
 )
 
 private data class CountdownBoundary(
@@ -40,6 +48,10 @@ object CountdownFormatter {
     val payload = parsePayload(payloadJson) ?: return null
     val sorted = payload.boundaries.sortedBy { it.at }
     if (sorted.isEmpty()) return null
+    val hijriDate = hijriToday(now, apiLevel)
+    val city = payload.city?.trim()?.takeIf { it.isNotEmpty() }
+    val title = buildTitle(city, hijriDate)
+    val next = sorted.firstOrNull { it.at > now }
 
     for (point in sorted.asReversed()) {
       if (point.at <= now && now - point.at < AFTER_WINDOW_MS) {
@@ -49,29 +61,39 @@ object CountdownFormatter {
           "$ADHAN_PREFIX${point.label}"
         }
         return CountdownNotificationContent(
-          title = buildTitle(payload.city, now, apiLevel),
+          title = title,
           text = text,
           usesChronometer = apiLevel >= API_LEVEL_WITH_ISLAMIC_CALENDAR,
           chronometerCountsDown = false,
           whenMillis = if (apiLevel >= API_LEVEL_WITH_ISLAMIC_CALENDAR) point.at else null,
           nextChangeAt = minOf(
             point.at + AFTER_WINDOW_MS,
-            sorted.firstOrNull { it.at > now }?.at ?: Long.MAX_VALUE,
+            next?.at ?: Long.MAX_VALUE,
           ),
+          state = if (point.sunrise) CountdownState.NEUTRAL else CountdownState.AFTER_ADHAN,
+          statusText = text,
+          hijriDate = hijriDate,
+          city = city,
         )
       }
     }
 
-    val point = sorted.firstOrNull { it.at > now } ?: return null
+    val point = next ?: return null
     val target = if (point.sunrise) SUNRISE_LABEL else point.label
     val text = "$REMAINING_PREFIX$ON_PREFIX$target"
+    val approachingAt = point.at - APPROACHING_WINDOW_MS
+    val isApproaching = !point.sunrise && now >= approachingAt
     return CountdownNotificationContent(
-      title = buildTitle(payload.city, now, apiLevel),
+      title = title,
       text = text,
       usesChronometer = apiLevel >= API_LEVEL_WITH_ISLAMIC_CALENDAR,
       chronometerCountsDown = true,
       whenMillis = if (apiLevel >= API_LEVEL_WITH_ISLAMIC_CALENDAR) point.at else null,
-      nextChangeAt = point.at,
+      nextChangeAt = if (point.sunrise || isApproaching) point.at else approachingAt,
+      state = if (isApproaching) CountdownState.APPROACHING else CountdownState.NEUTRAL,
+      statusText = if (isApproaching) "$APPROACHING_PREFIX${point.label}" else text,
+      hijriDate = hijriDate,
+      city = city,
     )
   }
 
@@ -96,7 +118,7 @@ object CountdownFormatter {
       if (boundaries.isEmpty()) return null
 
       val city = if (root.has("city") && !root.isNull("city")) {
-        root.getString("city").trim().takeIf { it.isNotEmpty() }
+        root.getString("city")
       } else {
         null
       }
@@ -106,8 +128,7 @@ object CountdownFormatter {
     }
   }
 
-  private fun buildTitle(city: String?, now: Long, apiLevel: Int): String? {
-    val hijri = hijriToday(now, apiLevel)
+  private fun buildTitle(city: String?, hijri: String?): String? {
     return when {
       hijri != null && city != null -> "$hijri | $city"
       hijri != null -> hijri
