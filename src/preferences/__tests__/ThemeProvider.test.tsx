@@ -10,6 +10,7 @@ const mockWrite = jest.fn()
 const mockSetScheme = jest.fn()
 const mockError = jest.fn()
 const mockHideSplash = jest.fn()
+const mockStatusBar = jest.fn()
 const mockDatabase = {}
 let mockTimes: Record<string, number> | null = null
 
@@ -18,6 +19,12 @@ jest.mock('nativewind', () => ({
   useColorScheme: () => ({ colorScheme: 'light', setColorScheme: mockSetScheme }),
 }))
 jest.mock('expo-splash-screen', () => ({ hideAsync: () => mockHideSplash() }))
+jest.mock('expo-status-bar', () => ({
+  StatusBar: ({ style }: { style: string }) => {
+    mockStatusBar(style)
+    return null
+  },
+}))
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDatabase }))
 jest.mock('../db', () => ({
   PREFERENCE_KEYS: { theme: 'theme' },
@@ -63,6 +70,24 @@ async function settle() {
 }
 
 describe('ThemeProvider', () => {
+  it.each([
+    [3500, 'dark'],
+    [5500, 'dark'],
+    [7500, 'light'],
+    [9500, 'light'],
+  ])('at %i picks %s status bar icons from the palette, not the phone', async (now, icons) => {
+    jest.setSystemTime(now)
+    mockTimes = times
+    mockRead.mockResolvedValue('adaptive')
+    render(
+      <ThemeProvider>
+        <Child />
+      </ThemeProvider>,
+    )
+    await settle()
+    expect(mockStatusBar).toHaveBeenLastCalledWith(icons)
+  })
+
   it('waits for the read, then renders its value', async () => {
     let resolve!: (value: string) => void
     mockRead.mockReturnValue(

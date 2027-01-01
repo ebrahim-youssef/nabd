@@ -10,6 +10,7 @@ import {
 import { View } from 'react-native'
 import { hideAsync as hideSplashAsync } from 'expo-splash-screen'
 import { useSQLiteContext } from 'expo-sqlite'
+import { StatusBar } from 'expo-status-bar'
 import { useColorScheme, vars } from 'nativewind'
 
 import {
@@ -114,6 +115,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       value={{ preference, setPreference, isAwaitingLocation: preference === 'adaptive' && !times }}
     >
       <ThemeColorsContext.Provider value={palette}>
+        <StatusBar style={palette === DARK || palette === DUSK ? 'light' : 'dark'} />
         <View style={[{ flex: 1 }, vars(themeVariables(palette))]}>{children}</View>
       </ThemeColorsContext.Provider>
     </ThemePreferenceContext.Provider>
