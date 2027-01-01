@@ -43,7 +43,10 @@ export const COPY = {
   readerFinishedBody: 'جُعلت في ميزان حسناتك.',
   readerBack: 'العودة إلى الأذكار',
   readerNext: 'التالي',
-  readerTapHint: 'اضغط في أي مكان من البطاقة للعدّ.',
+  readerCountLabel: 'عدّ',
+  readerSaidOnceLabel: 'قرأته',
+  hadithGrade: (grade: string) => `درجة الحديث: ${grade}`,
+  virtue: 'الفضل',
   readerCount: (count: number, target: number) =>
     `${toArabicIndic(count)} من ${toArabicIndic(target)}`,
   allSectionAdhkar: 'كل أذكار القسم',

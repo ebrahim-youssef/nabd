@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
-import { Pressable, Vibration, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Pressable, Vibration, View, type ScrollViewInstance } from 'react-native'
 
-import type { AdhkarCategory } from '../content/adhkar'
+import type { AdhkarCategory, Dhikr } from '../content/adhkar'
 import { useWirdToday } from '../day-plan/WirdTodayProvider'
 import { toArabicIndic } from '../lib/format'
 import { shellCopy } from '../shell/copy'
@@ -11,7 +11,6 @@ import { ScreenContainer } from '../shell/ScreenContainer'
 import { Text } from '../shell/Text'
 import { Accordion } from '../ui/Accordion'
 import { Button } from '../ui/Button'
-import { ProgressBar } from '../ui/ProgressBar'
 import { StateView } from '../ui/StateView'
 import { ADHKAR_NATIVE_COPY, COPY, DAILY_CATEGORY_ID, ONCE_DAILY_CATEGORIES } from './copy'
 import { useAdhkarFlow } from './useAdhkarFlow'
@@ -19,6 +18,7 @@ import { useDailyAdhkarProgress } from './useDailyAdhkarProgress'
 
 const VIBRATION_DURATION_MS = 20
 const PREVIEW_COUNT = 2
+const COUNTER_MIN_HEIGHT_DP = 72
 
 type ReaderProgress = {
   counts: number[]
@@ -93,10 +93,17 @@ function DailyReader({ category }: { category: AdhkarCategory }) {
 function Reader({ category, progress }: { category: AdhkarCategory; progress: ReaderProgress }) {
   const router = useRouter()
   const [expanded, setExpanded] = useState(false)
+  const scrollRef = useRef<ScrollViewInstance>(null)
   const index = progress.index
   const item = category.items[index]
   const count = progress.counts[index] ?? 0
   const target = progress.targets[index] ?? item?.repeat ?? 1
+  const isSaidOnce = target === 1
+  const countLabel = isSaidOnce ? COPY.readerSaidOnceLabel : COPY.readerCountLabel
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false })
+  }, [category.id, item?.id])
 
   function increment() {
     if (!item || count >= target || progress.loading) return
@@ -151,31 +158,55 @@ function Reader({ category, progress }: { category: AdhkarCategory; progress: Re
   }
   if (!item) return null
 
+  const counter = (
+    <View className="border-t border-line px-6 py-3">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={countLabel}
+        accessibilityValue={{ min: 0, max: target, now: count }}
+        accessibilityActions={[{ name: 'increment' }]}
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === 'increment') increment()
+        }}
+        onPress={increment}
+        className="justify-center gap-2 rounded-tile bg-accent px-5 py-3 active:opacity-80"
+        style={{ minHeight: COUNTER_MIN_HEIGHT_DP }}
+      >
+        <View
+          className={`flex-row items-center ${isSaidOnce ? 'justify-center' : 'justify-between'}`}
+        >
+          <Text className="font-sans-bold text-card-title text-on-accent">{countLabel}</Text>
+          {isSaidOnce ? null : (
+            <Text className="font-sans-bold text-card-title text-on-accent">
+              {COPY.readerCount(count, target)}
+            </Text>
+          )}
+        </View>
+        {isSaidOnce ? null : (
+          <View className="h-1.5 overflow-hidden rounded-pill bg-on-accent/25">
+            <View
+              className="h-full rounded-pill bg-on-accent"
+              style={{ width: `${(count / target) * 100}%` }}
+            />
+          </View>
+        )}
+      </Pressable>
+    </View>
+  )
+
   return (
-    <ScreenContainer testID="adhkar-reader">
+    <ScreenContainer testID="adhkar-reader" scrollRef={scrollRef} footer={counter}>
       <View className="gap-4">
         <PageHeader backHref="/adhkar" title={category.title} />
         <Text className="text-meta text-mute">
           {toArabicIndic(index + 1)} / {toArabicIndic(category.items.length)}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={item.text}
-          accessibilityValue={{ min: 0, max: target, now: count }}
-          accessibilityActions={[{ name: 'increment' }]}
-          onAccessibilityAction={(event) => {
-            if (event.nativeEvent.actionName === 'increment') increment()
-          }}
-          onPress={increment}
+        <View
+          testID="adhkar-reader-current"
           className="gap-4 rounded-card border border-line bg-surface p-6"
         >
-          <Text allowFontScaling className="font-text text-daily-line text-start text-ink">
-            {item.text}
-          </Text>
-          <ProgressBar done={count} total={target} meta={null} />
-          <Text className="text-body text-accent">{COPY.readerCount(count, target)}</Text>
-        </Pressable>
-        <Text className="text-meta text-mute">{COPY.readerTapHint}</Text>
+          <DhikrContent item={item} isCurrent />
+        </View>
         {progress.error ? (
           <Text accessibilityRole="alert" className="text-meta text-gold-ink">
             {progress.error}
@@ -224,7 +255,7 @@ function Reference({
     >
       {category.items.map((entry, entryIndex) => (
         <View key={entry.id} testID={`adhkar-reader-item-${entry.id}`} className="gap-2 py-3">
-          <Text className="font-text text-meta text-start text-ink">{entry.text}</Text>
+          <DhikrContent item={entry} />
           <Text className="text-meta text-accent">
             {progress.counts[entryIndex] >= progress.targets[entryIndex]
               ? COPY.done
@@ -232,9 +263,40 @@ function Reference({
                 ? COPY.readerCount(progress.counts[entryIndex], progress.targets[entryIndex])
                 : `×${toArabicIndic(progress.targets[entryIndex])}`}
           </Text>
-          {entry.virtue ? <Text className="text-meta text-mute">{entry.virtue}</Text> : null}
         </View>
       ))}
     </Accordion>
+  )
+}
+
+function DhikrContent({ item, isCurrent = false }: { item: Dhikr; isCurrent?: boolean }) {
+  return (
+    <View className={isCurrent ? 'gap-4' : 'gap-2'}>
+      <Text
+        allowFontScaling
+        className={`font-text text-start text-ink ${isCurrent ? 'text-reading' : 'text-daily-line'}`}
+      >
+        {item.text}
+      </Text>
+      {item.instruction ? (
+        <Text className="text-body text-start text-mute">{item.instruction}</Text>
+      ) : null}
+      {item.virtue ? (
+        <View className={isCurrent ? 'gap-1 border-t border-line pt-4' : 'gap-1'}>
+          <Text className="font-sans-bold text-meta text-start text-gold-ink">{COPY.virtue}</Text>
+          <Text className="text-body text-start text-ink">{item.virtue}</Text>
+        </View>
+      ) : null}
+      {item.source ? (
+        <View className="gap-1">
+          <Text className="text-meta text-start text-mute">{item.source}</Text>
+          {item.grade ? (
+            <Text className="font-sans-bold text-meta text-start text-mute">
+              {COPY.hadithGrade(item.grade)}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
   )
 }
