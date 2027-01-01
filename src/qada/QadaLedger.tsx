@@ -15,6 +15,8 @@ import { useToast } from '../ui/ToastProvider'
 import { useQada } from './useQada'
 
 const MAX_PERIOD = Math.floor(Number.MAX_SAFE_INTEGER / (DAYS_PER_YEAR + DAYS_PER_MONTH + 1))
+// The button is drawn about 32 dp high, so this brings the touch area to about 50 dp.
+const PAY_HIT_SLOP_DP = 9
 const EMPTY_PERIOD = { years: 0, months: 0, days: 0 }
 const PERIOD_FIELDS = [
   { key: 'years', label: QADA_COPY.years },
@@ -103,6 +105,7 @@ export function QadaLedger() {
   )
   return (
     <View className="gap-4" testID="qada-ledger">
+      <Text className="font-sans text-body text-mute">{QADA_COPY.audience}</Text>
       {!hasAny && total === 0 ? (
         <StateView
           action={{ label: QADA_COPY.addButton, onPress: openSheet }}
@@ -129,6 +132,7 @@ export function QadaLedger() {
                   accessibilityState={{ disabled }}
                   className={`rounded-pill border border-line px-3 py-1.5 ${disabled ? 'opacity-[0.45]' : ''}`}
                   disabled={disabled}
+                  hitSlop={PAY_HIT_SLOP_DP}
                   onPress={() => void pay(prayer.id, prayer.label, count)}
                   testID={`qada-pay-${prayer.id}`}
                 >

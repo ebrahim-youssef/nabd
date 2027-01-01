@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AlertCircle } from 'lucide-react-native'
 import { PixelRatio, View } from 'react-native'
@@ -274,6 +275,29 @@ describe('Home design components', () => {
     fireEvent.changeText(input, '١٢')
     fireEvent(input, 'submitEditing')
     expect(onChange).toHaveBeenCalledWith(12)
+  })
+
+  it('applies a typed number before the stepper editor closes', () => {
+    function Counted() {
+      const [count, setCount] = useState(0)
+      return (
+        <>
+          <Stepper label="العدد" value={count} max={500} onChange={setCount} />
+          <Text>{`total ${count}`}</Text>
+        </>
+      )
+    }
+    render(<Counted />)
+    fireEvent.press(screen.getByRole('adjustable', { name: 'العدد' }))
+    const input = screen.getByLabelText('العدد')
+    fireEvent.changeText(input, '12')
+    expect(input.props.value).toBe('١٢')
+    expect(screen.getByText('total 12')).toBeTruthy()
+    fireEvent.press(screen.getByRole('button', { name: 'زيادة' }))
+    expect(input.props.value).toBe('١٣')
+    fireEvent.changeText(input, '')
+    expect(input.props.value).toBe('')
+    expect(screen.getByText('total 0')).toBeTruthy()
   })
 
   it('accepts Latin digits in the stepper editor', () => {
