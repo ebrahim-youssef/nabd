@@ -2,7 +2,7 @@
   "expo": {
     "name": "نبض",
     "slug": "nabd",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "nabd",
@@ -49,7 +49,11 @@
           "image": "./assets/splash.png",
           "backgroundColor": "#F5F0E5",
           "imageWidth": 100,
-          "resizeMode": "contain"
+          "resizeMode": "contain",
+          "dark": {
+            "image": "./assets/splash.png",
+            "backgroundColor": "#06171A"
+          }
         }
       ],
       "./plugins/withNabdAlarms",
@@ -70,7 +74,7 @@
     ],
     "android": {
       "package": "com.nabd.app",
-      "versionCode": 17,
+      "versionCode": 18,
       "allowBackup": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
