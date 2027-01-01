@@ -127,6 +127,7 @@ async function reachPermissions(database: OnboardingDatabase) {
 
 describe('OnboardingGate', () => {
   beforeEach(() => {
+    mockedUseNotificationSettings.mockClear()
     mockedRequestPrayerReschedule.mockReset()
     mockedUseBatteryOptimization.mockReturnValue({
       status: 'optimized',
@@ -222,16 +223,33 @@ describe('OnboardingGate', () => {
     expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeTruthy()
   })
 
-  it('offers only the start action on the welcome screen', async () => {
+  it('offers both choices on the welcome screen', async () => {
     const view = await renderGate(createPersistedDatabase().database)
 
     await waitFor(() => expect(screen.getByTestId('onboarding-welcome')).toBeTruthy(), {
       timeout: 5000,
     })
-    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.getAllByRole('button')).toHaveLength(2)
+    expect(screen.getByTestId('onboarding-skip')).toBeTruthy()
     expect(screen.getByTestId('onboarding-begin')).toBeTruthy()
 
     view.unmount()
+  })
+
+  it('starts at home once without the permission step', async () => {
+    const persisted = createPersistedDatabase()
+    await renderGate(persisted.database)
+    await screen.findByTestId('onboarding-skip')
+    const button = screen.getByTestId('onboarding-skip')
+    fireEvent.press(button)
+    fireEvent.press(button)
+    await screen.findByTestId('home-shell')
+    expect(persisted.state()).toMatchObject({
+      answers_json: '{"kind":"skipped"}',
+      selected_level_id: 'level-1',
+    })
+    expect(persisted.database.runAsync).toHaveBeenCalledTimes(3)
+    expect(mockedUseNotificationSettings).not.toHaveBeenCalled()
   })
 
   it('completes the reference questionnaire, permits a manual level, and restores after remount', async () => {
@@ -262,7 +280,7 @@ describe('OnboardingGate', () => {
 
     await screen.findByTestId('home-shell')
     expect(screen.getByText('نية اليوم')).toBeTruthy()
-    expect(persisted.database.runAsync).toHaveBeenCalledTimes(2)
+    expect(persisted.database.runAsync).toHaveBeenCalledTimes(3)
     expect(persisted.state()?.effective_from).toBe('2026-08-10')
     expect(mockedRequestPrayerReschedule).toHaveBeenCalledTimes(1)
 
@@ -305,7 +323,7 @@ describe('OnboardingGate', () => {
       await fireEvent.press(screen.getByTestId('onboarding-permissions-continue'))
       await screen.findByTestId('home-shell')
       expect(screen.queryByTestId('onboarding-power')).toBeNull()
-      expect(persisted.database.runAsync).toHaveBeenCalledTimes(2)
+      expect(persisted.database.runAsync).toHaveBeenCalledTimes(3)
 
       view.unmount()
     },
@@ -328,7 +346,7 @@ describe('OnboardingGate', () => {
     batteryStatus = 'exempt'
     await view.rerender(<OnboardingGate now={NOW} />)
     await screen.findByTestId('home-shell')
-    expect(persisted.database.runAsync).toHaveBeenCalledTimes(2)
+    expect(persisted.database.runAsync).toHaveBeenCalledTimes(3)
 
     view.unmount()
   })

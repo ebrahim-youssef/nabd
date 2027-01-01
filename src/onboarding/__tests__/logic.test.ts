@@ -62,6 +62,10 @@ describe('levelById', () => {
 })
 
 describe('parseAnswers', () => {
+  it('accepts only the exact skipped marker', () => {
+    expect(parseAnswers('{"kind":"skipped"}')).toEqual({ kind: 'skipped' })
+    expect(parseAnswers('{"kind":"skipped","extra":"x"}')).toBeNull()
+  })
   const valid = answersScoring(1)
   const { [QUESTIONS[0].id]: _first, ...incomplete } = valid
 

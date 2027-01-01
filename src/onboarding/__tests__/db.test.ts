@@ -22,6 +22,7 @@ function fakeDatabase() {
   let state: StateRow | null = null
   let versions = new Map<string, VersionRow>()
   let transactionQueue = Promise.resolve()
+  let failTourInsert = false
 
   const database: OnboardingDatabase = {
     getFirstAsync: async <T>(source: string, ...parameters: (string | number | null)[]) => {
@@ -31,6 +32,8 @@ function fakeDatabase() {
     },
     runAsync: jest.fn(
       async (source: string, ...parameters: (string | number | null)[]): Promise<unknown> => {
+        if (failTourInsert && source.includes('app_preferences'))
+          throw new Error('tour insert failed')
         if (source.includes('INSERT INTO wird_versions')) {
           const id = String(parameters[0])
           if (versions.has(id)) throw new Error('duplicate version')
@@ -80,6 +83,9 @@ function fakeDatabase() {
 
   return {
     database,
+    failTourInsert: () => {
+      failTourInsert = true
+    },
     versionCount: () => versions.size,
     corruptAnswers: () => {
       if (state) state.answers_json = '{'
@@ -112,6 +118,30 @@ const input = {
 }
 
 describe('native onboarding repository', () => {
+  it('rolls back onboarding when the tour insert fails', async () => {
+    const fake = fakeDatabase()
+    fake.failTourInsert()
+    const repository = createOnboardingRepository(fake.database)
+    await expect(repository.complete(input)).rejects.toThrow('tour insert failed')
+    expect(fake.versionCount()).toBe(0)
+    await expect(repository.load()).resolves.toBeNull()
+  })
+  it.each([
+    [input, '{"status":"active","slide":1}'],
+    [
+      { ...input, answers: { kind: 'skipped' }, selectedLevelId: 'level-1' },
+      '{"status":"available"}',
+    ],
+  ] as const)('writes the tour state with onboarding', async (completion, value) => {
+    const fake = fakeDatabase()
+    await createOnboardingRepository(fake.database).complete(completion)
+    expect(fake.database.runAsync).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT OR REPLACE INTO app_preferences'),
+      'nabd:app-tour',
+      value,
+      input.completedAt,
+    )
+  })
   it('serializes concurrent completion and restores exactly one immutable version', async () => {
     const fake = fakeDatabase()
     const repository = createOnboardingRepository(fake.database)
@@ -126,7 +156,7 @@ describe('native onboarding repository', () => {
       'level-3',
     )
     expect(fake.versionCount()).toBe(1)
-    expect(fake.database.runAsync).toHaveBeenCalledTimes(2)
+    expect(fake.database.runAsync).toHaveBeenCalledTimes(3)
   })
 
   it('rejects malformed partial persistence instead of overwriting it', async () => {
@@ -172,6 +202,7 @@ describe('native onboarding repository', () => {
   })
 
   it.each([
+    [{ ...input, answers: { kind: 'skipped' }, selectedLevelId: 'level-2' }, 'Invalid'],
     [{ ...input, selectedLevelId: 'not-a-level' }, 'Invalid'],
     [{ ...input, effectiveFrom: '2026-8-10' }, 'Invalid'],
     [{ ...input, effectiveFrom: '2026-02-30' }, 'Invalid'],
