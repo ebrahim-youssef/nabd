@@ -1,6 +1,7 @@
 import type { LevelId } from '../content/levels'
 import type { WirdVersion } from '../wird/types'
-import type { Answers } from './types'
+import type { Answers, SkippedOnboarding } from './types'
+import { PREFERENCE_KEYS } from '../preferences/db'
 import { WIRD_LEVELS } from '../content/levels'
 import { isDayId } from '../lib/day'
 import { levelById } from './logic'
@@ -36,7 +37,7 @@ type WirdVersionRow = {
 }
 
 export type PersistedOnboarding = {
-  answers: Answers
+  answers: Answers | SkippedOnboarding
   selectedLevelId: LevelId
   completedAt: number
   effectiveFrom: string
@@ -44,7 +45,7 @@ export type PersistedOnboarding = {
 }
 
 export type CompleteOnboardingInput = {
-  answers: Answers
+  answers: Answers | SkippedOnboarding
   selectedLevelId: LevelId
   completedAt: number
   effectiveFrom: string
@@ -114,9 +115,10 @@ export function createOnboardingRepository(database: OnboardingDatabase) {
 
     async complete(input: CompleteOnboardingInput): Promise<PersistedOnboarding> {
       const level = levelById(WIRD_LEVELS, input.selectedLevelId)
+      const skipped = input.answers.kind === 'skipped' && Object.keys(input.answers).length === 1
       if (
         !level ||
-        !hasCanonicalAnswers(input.answers) ||
+        (skipped ? input.selectedLevelId !== 'level-1' : !hasCanonicalAnswers(input.answers)) ||
         !isDayId(input.effectiveFrom) ||
         !Number.isFinite(input.completedAt) ||
         input.versionId.length === 0
@@ -153,6 +155,12 @@ export function createOnboardingRepository(database: OnboardingDatabase) {
             input.completedAt,
             input.effectiveFrom,
             input.versionId,
+          )
+          await transaction.runAsync(
+            'INSERT OR REPLACE INTO app_preferences (key, value, updated_at) VALUES (?, ?, ?)',
+            PREFERENCE_KEYS.appTour,
+            JSON.stringify(skipped ? { status: 'available' } : { status: 'active', slide: 1 }),
+            input.completedAt,
           )
         }),
       )

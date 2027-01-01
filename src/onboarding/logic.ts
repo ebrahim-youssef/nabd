@@ -1,11 +1,13 @@
 import { QUESTIONS } from './copy'
 import type { WirdLevel } from '../content/levels'
-import type { Answers, LevelId, Question } from './types'
+import type { Answers, LevelId, Question, SkippedOnboarding } from './types'
 
-export function parseAnswers(source: string): Answers | null {
+export function parseAnswers(source: string): Answers | SkippedOnboarding | null {
   try {
     const value: unknown = JSON.parse(source)
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+    if (Object.keys(value).length === 1 && 'kind' in value && value.kind === 'skipped')
+      return { kind: 'skipped' }
     const answers = Object.entries(value).every(
       ([key, answer]) => typeof key === 'string' && typeof answer === 'string',
     )

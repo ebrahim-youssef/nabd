@@ -15,6 +15,7 @@ import { TOAST_DURATION_MS } from '../../ui/ToastProvider'
 jest.mock('../useHomeDayPlan')
 jest.mock('../../wird/useToggleItem')
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }))
+jest.mock('../../tour/TourEntry', () => ({ TourEntry: () => null }))
 jest.mock('../../shell/ScreenContainer', () => ({
   ScreenContainer: ({ children, testID }: { children: ReactNode; testID: string }) => {
     const { View } = require('react-native')

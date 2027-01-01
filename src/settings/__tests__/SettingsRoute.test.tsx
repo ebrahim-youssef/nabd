@@ -116,7 +116,7 @@ describe('SettingsRoute', () => {
   afterEach(() => {
     jest.restoreAllMocks()
   })
-  it('writes the selected theme and opens the level page', async () => {
+  it('writes the selected theme and opens the level page and the tour', async () => {
     render(<SettingsRoute />)
     await act(async () => {})
     await waitForSettingsLoaded()
@@ -124,6 +124,8 @@ describe('SettingsRoute', () => {
     expect(mockSetPreference).toHaveBeenCalledWith('dark')
     fireEvent.press(screen.getByTestId('settings-level-row'))
     expect(mockPush).toHaveBeenCalledWith('/level')
+    fireEvent.press(screen.getByTestId('settings-tour-row'))
+    expect(mockPush).toHaveBeenCalledWith('/tour')
     fireEvent.press(screen.getByTestId('page-back'))
     expect(mockReplace).toHaveBeenCalledWith('/more')
   }, 10_000)

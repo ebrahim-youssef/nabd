@@ -22,6 +22,7 @@ import { Tile } from '../ui/Tile'
 import { Toast } from '../ui/Toast'
 import { useAutoDismiss } from '../ui/useAutoDismiss'
 import type { DayPlan, DayPlanItem, DayPlanTimedAct } from '../day-plan/types'
+import { TourEntry } from '../tour/TourEntry'
 import { HOME_COPY } from './copy'
 import { useHomeDayPlan } from './useHomeDayPlan'
 
@@ -160,6 +161,8 @@ export function HomeScreen({ persisted }: { persisted: PersistedOnboarding }) {
           ) : null}
           <View className="gap-3 px-6 pt-4">
             <DailyLines dhikr={home.dailyLines.dhikr.text} intention={home.dailyLines.intention} />
+
+            <TourEntry />
 
             {refreshErrorBanner}
 

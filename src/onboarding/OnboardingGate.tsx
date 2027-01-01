@@ -1,5 +1,5 @@
 import type { LevelId } from '../content/levels'
-import type { Answers } from './types'
+import type { Answers, SkippedOnboarding } from './types'
 import { WIRD_LEVELS } from '../content/levels'
 import { COPY as SHARED_COPY, QUESTIONS } from './copy'
 import { isComplete, levelById, recommendLevel } from './logic'
@@ -112,6 +112,31 @@ export function OnboardingGate({ now }: { now: () => Date }) {
 
   if (gate.persisted) return <HomeScreen persisted={gate.persisted} />
 
+  const complete = async (completionAnswers: Answers | SkippedOnboarding, levelId: LevelId) => {
+    if (completionInFlight.current || !levelById(WIRD_LEVELS, levelId)) return
+    if (completionAnswers.kind !== 'skipped' && !isComplete(QUESTIONS, completionAnswers)) return
+    completionInFlight.current = true
+    setSubmitting(true)
+    try {
+      const persisted = await createOnboardingRepository(database).complete({
+        answers: completionAnswers,
+        selectedLevelId: levelId,
+        completedAt: now().getTime(),
+        effectiveFrom: today,
+        versionId: `${LEVEL_VERSION_PREFIX}${levelId}`,
+      })
+      setOnboardingComplete(true)
+      requestPrayerReschedule()
+      setGate({ status: 'ready', persisted })
+    } catch (cause: unknown) {
+      logger.error('Native onboarding completion failed', cause)
+      completionInFlight.current = false
+      setSubmitting(false)
+      setScreen('welcome')
+      setGate({ status: 'error' })
+    }
+  }
+
   if (screen === 'welcome') {
     return (
       <ScreenContainer testID="onboarding-welcome">
@@ -140,6 +165,16 @@ export function OnboardingGate({ now }: { now: () => Date }) {
           onPress={() => setScreen('questions')}
           testID="onboarding-begin"
         />
+        <OnboardingButton
+          secondary
+          label={SHARED_COPY.welcomeSkip}
+          testID="onboarding-skip"
+          disabled={submitting}
+          onPress={() => void complete({ kind: 'skipped' }, 'level-1')}
+        />
+        <View>
+          <Text className="text-meta text-center text-mute">{SHARED_COPY.welcomeSkipHint}</Text>
+        </View>
       </ScreenContainer>
     )
   }
@@ -191,33 +226,6 @@ export function OnboardingGate({ now }: { now: () => Date }) {
     )
   }
 
-  const complete = async () => {
-    if (!selectedLevelId || !isComplete(QUESTIONS, answers) || completionInFlight.current) return
-    if (!levelById(WIRD_LEVELS, selectedLevelId)) return
-
-    completionInFlight.current = true
-    setSubmitting(true)
-    const date = now()
-    const effectiveFrom = today
-    try {
-      const persisted = await createOnboardingRepository(database).complete({
-        answers,
-        selectedLevelId,
-        completedAt: date.getTime(),
-        effectiveFrom,
-        versionId: `${LEVEL_VERSION_PREFIX}${selectedLevelId}`,
-      })
-      setOnboardingComplete(true)
-      requestPrayerReschedule()
-      setGate({ status: 'ready', persisted })
-    } catch (cause: unknown) {
-      logger.error('Native onboarding completion failed', cause)
-      completionInFlight.current = false
-      setSubmitting(false)
-      setGate({ status: 'error' })
-    }
-  }
-
   if (screen === 'permissions') {
     return (
       <OnboardingDeviceSetup>
@@ -232,7 +240,7 @@ export function OnboardingGate({ now }: { now: () => Date }) {
                   setScreen('power')
                   return
                 }
-                void complete()
+                if (selectedLevelId) void complete(answers, selectedLevelId)
               }}
             />
           </ScreenContainer>
@@ -250,7 +258,9 @@ export function OnboardingGate({ now }: { now: () => Date }) {
             <PowerStep
               status={battery.status}
               onRequest={battery.request}
-              onFinish={() => void complete()}
+              onFinish={() => {
+                if (selectedLevelId) void complete(answers, selectedLevelId)
+              }}
             />
           </ScreenContainer>
         )}
@@ -294,6 +304,9 @@ export function OnboardingGate({ now }: { now: () => Date }) {
             onPress={() => setSelectedLevelId(level.id)}
           />
         ))}
+      </View>
+      <View className="mt-4">
+        <Text className="text-meta text-start text-mute">{SHARED_COPY.customizeLater}</Text>
       </View>
       <OnboardingButton
         disabled={submitting}

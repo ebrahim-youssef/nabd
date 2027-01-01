@@ -37,6 +37,7 @@ import { SectionHeader } from '../ui/SectionHeader'
 import { SegmentedControl } from '../ui/SegmentedControl'
 import { StatusCard } from '../ui/StatusCard'
 import { SwitchRow } from '../ui/SwitchRow'
+import { TOUR_COPY } from '../tour/copy'
 import { useWirdLevel } from '../wird/useWirdLevel'
 import { BatterySection } from './BatterySection'
 import { NATIVE_SETTINGS_COPY } from './constants'
@@ -316,6 +317,13 @@ export function SettingsRoute() {
         </View>
         <BatterySection />
         <SoundPreviewSection />
+        <ListGroup>
+          <ListRow
+            label={TOUR_COPY.settingsRow}
+            onPress={() => router.push('/tour')}
+            testID="settings-tour-row"
+          />
+        </ListGroup>
       </View>
     </ScreenContainer>
   )
