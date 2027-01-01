@@ -42,6 +42,7 @@ export function useWirdLevel() {
 
   return {
     currentLevelId: currentLevel?.id ?? null,
+    isCustomWird: latestVersion?.definition.source?.kind === 'custom',
     canChangeLevel,
     changeLevel,
     isLoading,

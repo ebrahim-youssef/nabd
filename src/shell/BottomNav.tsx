@@ -68,7 +68,16 @@ export function BottomNav({ isVisible = true }: { isVisible?: boolean }) {
       href: '/more',
       label: shellCopy.nav.more,
       icon: Ellipsis,
-      match: ['/more', '/prayer-times', '/stats', '/qada', '/libraries', '/settings', '/level'],
+      match: [
+        '/more',
+        '/prayer-times',
+        '/stats',
+        '/qada',
+        '/libraries',
+        '/settings',
+        '/level',
+        '/custom-wird',
+      ],
       testId: 'nav-more',
     },
   ]
