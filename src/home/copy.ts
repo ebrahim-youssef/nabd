@@ -17,7 +17,7 @@ export const HOME_COPY = {
   quran: 'القرآن',
   adhkar: 'الأذكار',
   counterLink: 'العدّ ذكرًا ذكرًا في صفحة الأذكار',
-  recorded: 'سُجّل',
+  recorded: 'تم تسجيل',
   loadFailed: 'تعذّر تحميل اليوم. حاول مرة أخرى.',
   refreshFailed: 'تعذّر تحديث القائمة. حاول مرة أخرى.',
   retry: 'إعادة المحاولة',

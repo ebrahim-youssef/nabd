@@ -31,7 +31,7 @@ export const ChecklistRow = memo(function ChecklistRow({
       accessibilityLabel={stateLabel}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: done }}
-      className={`min-h-[46px] flex-row items-center gap-3 ${first ? 'border-t-0' : 'border-t border-line'}`}
+      className={`min-h-[48px] flex-row items-center gap-3 py-1.5 ${first ? 'border-t-0' : 'border-t border-line'}`}
       onPress={onToggle}
       testID={testID}
     >

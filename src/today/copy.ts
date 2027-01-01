@@ -6,7 +6,7 @@ export const TODAY_COPY = {
   goals: { week: 'هذا الأسبوع', month: 'هذا الشهر' },
   plannedToday: 'اليوم في خطتك',
   until: 'حتى',
-  recorded: 'سُجّل',
+  recorded: 'تم تسجيل',
   loadFailed: 'تعذّر تحميل اليوم. حاول مرة أخرى.',
   refreshFailed: 'تعذّر تحديث القائمة. حاول مرة أخرى.',
   retry: 'إعادة المحاولة',
