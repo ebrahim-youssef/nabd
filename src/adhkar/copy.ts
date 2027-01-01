@@ -25,6 +25,9 @@ export function formatAdhkarCount(count: number): string {
 }
 
 export const COPY = {
+  pageTitle: 'أذكار ونوايا',
+  adhkarTab: 'أذكار',
+  intentionsTab: 'نوايا',
   libraryTitle: 'الأذكار',
   hubDescription: 'أذكار الصباح والمساء وبعد الصلاة والنوم، بنصوصها ومصادرها.',
   nowInWird: 'الآن في وِردك',

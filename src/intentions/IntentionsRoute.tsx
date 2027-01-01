@@ -3,19 +3,16 @@ import { View } from 'react-native'
 
 import { INTENTIONS_LIBRARY } from '../content/intentions'
 import { toArabicIndic } from '../lib/format'
-import { PageHeader } from '../shell/PageHeader'
-import { ScreenContainer } from '../shell/ScreenContainer'
 import { Text } from '../shell/Text'
 import { Accordion } from '../ui/Accordion'
 import { INTENTIONS_COPY } from './copy'
 
-export function IntentionsRoute() {
+export function IntentionsPanel() {
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   return (
-    <ScreenContainer testID="intentions-screen">
+    <View testID="intentions-screen">
       <View className="gap-6">
-        <PageHeader backHref="/more" directBack title={INTENTIONS_COPY.libraryTitle} />
         <Text className="text-body text-start text-ink">{INTENTIONS_COPY.introduction}</Text>
         <View className="gap-3" testID="intentions-library">
           {INTENTIONS_LIBRARY.map((entry) => (
@@ -51,6 +48,6 @@ export function IntentionsRoute() {
         </View>
         <Text className="font-sans-bold text-chip text-ink">{INTENTIONS_COPY.attribution}</Text>
       </View>
-    </ScreenContainer>
+    </View>
   )
 }
