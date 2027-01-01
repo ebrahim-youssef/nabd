@@ -34,7 +34,7 @@ export const COPY = {
   now: 'الآن',
   begin: 'ابدأ',
   continue: 'أكمل',
-  footer: 'أذكار الصباح والمساء تُعلَّم في وِردك تلقائيًا عند إتمامها.',
+  footer: 'أذكار الصباح والمساء تُعلَّم في وِردك تلقائيًا.',
   morningHint: 'من وِردك اليوم',
   eveningHint: 'من وِردك اليوم',
   progress: (done: number, total: number) =>
