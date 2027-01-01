@@ -2,7 +2,7 @@
   "expo": {
     "name": "نبض",
     "slug": "nabd",
-    "version": "1.8.0",
+    "version": "1.8.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "nabd",
@@ -74,7 +74,7 @@
     ],
     "android": {
       "package": "com.nabd.app",
-      "versionCode": 21,
+      "versionCode": 22,
       "allowBackup": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
