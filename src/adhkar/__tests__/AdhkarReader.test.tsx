@@ -100,6 +100,7 @@ it('previews the next two dhikr', async () => {
 })
 
 it('vibrates at the target and displays the next saved flow item', async () => {
+  mockFlow.tap.mockReturnValueOnce(true)
   mockFlow.state = { index: 0, count: 1, finished: false }
   const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {})
   const view = await render(<AdhkarReader category={CATEGORY} />)
@@ -214,6 +215,7 @@ it('returns to the top when the dhikr changes but not for a partial count', asyn
 it('ignores extra fast taps right after finishing a dhikr', async () => {
   const clock = jest.spyOn(Date, 'now').mockReturnValue(1_000)
   const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {})
+  mockFlow.tap.mockReturnValueOnce(true)
   mockFlow.state = { index: 0, count: 1, finished: false }
   const view = await render(<AdhkarReader category={CATEGORY} />)
   fireEvent.press(screen.getByLabelText(COPY.readerCountLabel))
@@ -235,6 +237,7 @@ it('ignores extra fast taps right after finishing a dhikr', async () => {
 it('stops a burst of taps at the target even before the screen redraws', async () => {
   const clock = jest.spyOn(Date, 'now').mockReturnValue(1_000)
   const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {})
+  mockFlow.tap.mockReturnValueOnce(false).mockReturnValueOnce(true)
   await render(<AdhkarReader category={CATEGORY} />)
   const counter = screen.getByLabelText(COPY.readerCountLabel)
   fireEvent.press(counter)
@@ -243,6 +246,20 @@ it('stops a burst of taps at the target even before the screen redraws', async (
   expect(mockFlow.tap).toHaveBeenCalledTimes(2)
   expect(vibrate).toHaveBeenCalledTimes(1)
   clock.mockRestore()
+  vibrate.mockRestore()
+})
+
+it('does not pause or vibrate for taps the counter did not accept', async () => {
+  const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {})
+  mockFlow.tap.mockReturnValue(false)
+  await render(<AdhkarReader category={CATEGORY} />)
+  const counter = screen.getByLabelText(COPY.readerCountLabel)
+  fireEvent.press(counter)
+  fireEvent.press(counter)
+  fireEvent.press(counter)
+  expect(mockFlow.tap).toHaveBeenCalledTimes(3)
+  expect(vibrate).not.toHaveBeenCalled()
+  mockFlow.tap.mockReset()
   vibrate.mockRestore()
 })
 

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, Vibration, View, type ScrollViewInstance } from 'react-native'
 
 import type { AdhkarCategory, Dhikr } from '../content/adhkar'
@@ -27,7 +27,8 @@ type ReaderProgress = {
   index: number
   finished: boolean
   markedInWird: boolean
-  onCount: () => void
+  /** Returns whether this tap finished the dhikr. */
+  onCount: () => boolean
   onRestart: () => void
   error?: string
   loading?: boolean
@@ -56,7 +57,7 @@ function FlowReader({ category }: { category: AdhkarCategory }) {
     index: flow.state.index,
     finished: flow.state.finished,
     markedInWird: flow.markedInWird,
-    onCount: flow.tap,
+    onCount: () => flow.tap(flow.state.index),
     onRestart: flow.restart,
   }
   return <Reader category={category} progress={progress} />
@@ -68,7 +69,8 @@ function DailyReader({ category }: { category: AdhkarCategory }) {
   const first = states.findIndex((item) => !item.done)
   function count() {
     const item = category.items[first]
-    if (item) void daily.tap(item, daily.checklistItems.get(item.id))
+    if (!item) return false
+    return daily.tap(item, daily.checklistItems.get(item.id))?.completed ?? false
   }
   function restart() {
     category.items.forEach((item) => daily.reset(item.id))
@@ -96,7 +98,6 @@ function Reader({ category, progress }: { category: AdhkarCategory; progress: Re
   const [expanded, setExpanded] = useState(false)
   const scrollRef = useRef<ScrollViewInstance>(null)
   const pausedUntil = useRef(0)
-  const tappedCount = useRef(0)
   const index = progress.index
   const item = category.items[index]
   const count = progress.counts[index] ?? 0
@@ -105,20 +106,13 @@ function Reader({ category, progress }: { category: AdhkarCategory; progress: Re
   const upcoming = category.items.slice(index + 1, index + 1 + PREVIEW_COUNT)
   const countLabel = isSaidOnce ? COPY.readerSaidOnceLabel : COPY.readerCountLabel
 
-  useLayoutEffect(() => {
-    tappedCount.current = count
-  }, [category.id, item?.id, count])
-
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false })
   }, [category.id, item?.id])
 
   function increment() {
     if (!item || count >= target || progress.loading || Date.now() < pausedUntil.current) return
-    progress.onCount()
-    // Several taps can arrive before the next render, so `count` alone may miss the last one.
-    tappedCount.current += 1
-    if (tappedCount.current === target) {
+    if (progress.onCount()) {
       // Fast counting often adds a tap or two, which must not count a dhikr not read yet.
       pausedUntil.current = Date.now() + NEXT_DHIKR_PAUSE_MS
       Vibration.vibrate(VIBRATION_DURATION_MS)

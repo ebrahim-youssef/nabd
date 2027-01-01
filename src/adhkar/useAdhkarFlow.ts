@@ -70,22 +70,30 @@ export function useAdhkarFlow(
     }
   }, [categoryId, day, flowKey, items, persisted, repository])
 
-  const tap = useCallback(() => {
-    if (persisted && !hydrated.current) return
-    hydrationVersion.current += 1
-    const next = tapFlow(current.current, items)
-    if (next === current.current) return
-    const finishedNow = !current.current.finished && next.finished
-    current.current = next
-    setStored({ key: flowKey, flow: next })
-    if (persisted) void repository.writeFlowProgress(categoryId, day, next)
-    if (finishedNow) {
-      void repository.completeLinkedWirdItem(day, categoryId, now()).then((result) => {
-        if (result.ok && result.value) refreshLiveRepositoryQueries()
-        if (result.ok) setMarked({ key: flowKey, value: true })
-      })
-    }
-  }, [categoryId, day, flowKey, items, now, persisted, repository])
+  // Returns whether the tap finished the dhikr. A tap made before the next dhikr was drawn still
+  // carries the old index, so it cannot count a dhikr the reader has not seen.
+  const tap = useCallback(
+    (shownIndex: number): boolean => {
+      if (persisted && !hydrated.current) return false
+      if (shownIndex !== current.current.index) return false
+      hydrationVersion.current += 1
+      const next = tapFlow(current.current, items)
+      if (next === current.current) return false
+      const finishedNow = !current.current.finished && next.finished
+      const completedDhikr = finishedNow || next.index !== current.current.index
+      current.current = next
+      setStored({ key: flowKey, flow: next })
+      if (persisted) void repository.writeFlowProgress(categoryId, day, next)
+      if (finishedNow) {
+        void repository.completeLinkedWirdItem(day, categoryId, now()).then((result) => {
+          if (result.ok && result.value) refreshLiveRepositoryQueries()
+          if (result.ok) setMarked({ key: flowKey, value: true })
+        })
+      }
+      return completedDhikr
+    },
+    [categoryId, day, flowKey, items, now, persisted, repository],
+  )
 
   const restart = useCallback(() => {
     hydrationVersion.current += 1
