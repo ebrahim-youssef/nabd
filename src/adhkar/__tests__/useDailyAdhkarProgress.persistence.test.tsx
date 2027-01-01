@@ -122,7 +122,7 @@ async function tapTimes(
 ) {
   for (let index = 0; index < times; index += 1) {
     await act(async () => {
-      await result.current.tap(first, result.current.checklistItems.get(first.id))
+      await result.current.tap(first, result.current.checklistItems.get(first.id))?.saved
     })
   }
 }
