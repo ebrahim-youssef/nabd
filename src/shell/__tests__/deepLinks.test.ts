@@ -2,6 +2,8 @@ import { resolveSystemPath } from '../deepLinks'
 
 describe('resolveSystemPath', () => {
   it.each([
+    ['nabd://niyyat', '/adhkar?side=niyyat'],
+    ['/adhkar?side=niyyat', '/adhkar?side=niyyat'],
     ['nabd://home', '/'],
     ['/home', '/'],
     ['nabd://today/2026-11-19', '/today/2026-11-19'],

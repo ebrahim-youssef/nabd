@@ -28,6 +28,8 @@ export function resolveSystemPath(path: string): string {
   const { pathname, suffix } = splitPathAndSuffix(incomingPath)
   const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
 
+  if (normalizedPath === '/niyyat') return '/adhkar?side=niyyat'
+  if (normalizedPath === '/adhkar') return '/adhkar' + suffix
   if (normalizedPath === '/home') return `/${suffix}`
   if (normalizedPath === '/today' || normalizedPath.startsWith('/today/')) {
     const day = decodePathSegment(normalizedPath.slice('/today/'.length))

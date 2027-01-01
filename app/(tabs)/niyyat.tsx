@@ -1,5 +1,5 @@
-import { IntentionsRoute } from '../../src/intentions/IntentionsRoute'
+import { Redirect } from 'expo-router'
 
 export default function NiyyatRoute() {
-  return <IntentionsRoute />
+  return <Redirect href="/adhkar?side=niyyat" />
 }
