@@ -1,3 +1,4 @@
+import { BookOpen } from 'lucide-react-native'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useSQLiteContext } from 'expo-sqlite'
 import { useCallback, useMemo, useState } from 'react'
@@ -5,6 +6,7 @@ import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { HISN_CHAPTERS } from '../content/hisn'
 import { ADHKAR_LIBRARY } from '../content/adhkar'
 import type { AdhkarCategory } from '../content/adhkar'
 import { useWirdToday } from '../day-plan/WirdTodayProvider'
@@ -22,7 +24,7 @@ import { ListGroup } from '../ui/ListGroup'
 import { ListRow } from '../ui/ListRow'
 import { ProgressBar } from '../ui/ProgressBar'
 import { SectionHeader } from '../ui/SectionHeader'
-import { COPY, formatAdhkarCount } from './copy'
+import { COPY, HISN_COPY, formatAdhkarCount } from './copy'
 import { createAdhkarRepository } from './db'
 
 export function AdhkarRoute() {
@@ -193,6 +195,15 @@ function AdhkarHub({ currentId, linkedIds = [] }: { currentId?: string; linkedId
           })}
         </ListGroup>
         <Text className="text-meta text-mute">{COPY.footer}</Text>
+        <ListGroup>
+          <ListRow
+            label={HISN_COPY.title}
+            description={HISN_COPY.hubDescription(HISN_CHAPTERS.length)}
+            icon={BookOpen}
+            onPress={() => router.push('/adhkar/hisn')}
+            testID="adhkar-hisn"
+          />
+        </ListGroup>
       </View>
     </View>
   )

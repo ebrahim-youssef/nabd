@@ -35,6 +35,13 @@ export function resolveSystemPath(path: string): string {
     const day = decodePathSegment(normalizedPath.slice('/today/'.length))
     return day && isDayId(day) ? `/today/${day}${suffix}` : '/today'
   }
+  if (normalizedPath === '/adhkar/hisn') return `/adhkar/hisn${suffix}`
+  if (normalizedPath.startsWith('/adhkar/hisn/')) {
+    const chapter = normalizedPath.slice('/adhkar/hisn/'.length)
+    return /^(?:[1-9]|[1-9]\d|1[0-2]\d|13[0-2])$/.test(chapter)
+      ? `/adhkar/hisn/${chapter}${suffix}`
+      : '/adhkar/hisn'
+  }
   if (normalizedPath === '/adhkar' || normalizedPath.startsWith('/adhkar/')) {
     const setId = decodePathSegment(normalizedPath.slice('/adhkar/'.length))
     return setId && ADHKAR_IDS.has(setId) ? `/adhkar/${setId}${suffix}` : '/adhkar'
