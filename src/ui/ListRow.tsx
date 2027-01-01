@@ -9,6 +9,7 @@ import { Text } from '../shell/Text'
 export type ListRowProps = {
   label: string
   description?: string
+  descriptionLines?: number
   value?: string
   icon?: LucideIcon
   onPress?: () => void
@@ -20,6 +21,7 @@ export type ListRowProps = {
 export function ListRow({
   label,
   description,
+  descriptionLines,
   value,
   icon: Icon,
   onPress,
@@ -41,7 +43,9 @@ export function ListRow({
         <View className="shrink grow">
           <Text className="font-sans-medium text-body text-ink">{label}</Text>
           {description ? (
-            <Text className="font-sans text-meta text-mute">{description}</Text>
+            <Text className="font-sans text-meta text-mute" numberOfLines={descriptionLines}>
+              {description}
+            </Text>
           ) : null}
         </View>
         {value ? <Text className="shrink font-sans text-meta text-mute">{value}</Text> : null}
