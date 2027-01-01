@@ -4,6 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { AppState, View } from 'react-native'
 
+import { CUSTOM_WIRD_COPY } from '../custom-wird/copy'
 import { WIRD_LEVELS } from '../content/levels'
 import { deviceCopy } from '../device/copy'
 import { devicePlatform, type CountdownNotificationResult } from '../device/platform'
@@ -76,7 +77,7 @@ export function SettingsRoute() {
   const router = useRouter()
   const { preference, setPreference, isAwaitingLocation } = useThemePreference()
   const refreshWirdDay = useRefreshWirdDay()
-  const { currentLevelId } = useWirdLevel()
+  const { currentLevelId, isCustomWird } = useWirdLevel()
   const notifications = useNotificationSettings()
   const sync = useSyncExternalStore(subscribePrayerAlarmSyncOutcome, getPrayerAlarmSyncOutcome)
   const [methodId, setMethodId] = useState<CalculationMethodId>(DEFAULT_METHOD_ID)
@@ -182,7 +183,11 @@ export function SettingsRoute() {
             : null
   const level = WIRD_LEVELS.find((entry) => entry.id === currentLevelId)
   const duration = level?.description.split(' — ').pop()?.replace(/\.$/, '')
-  const levelValue = level ? `${level.title} · ${duration}` : undefined
+  const levelValue = level
+    ? `${level.title} · ${duration}`
+    : isCustomWird
+      ? CUSTOM_WIRD_COPY.title
+      : undefined
 
   return (
     <ScreenContainer testID="settings-screen">

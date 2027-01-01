@@ -74,8 +74,12 @@ jest.mock('../../day-plan/WirdTodayProvider', () => ({
   useRefreshWirdDay: () => mockRefreshWirdDay,
 }))
 jest.mock('../../observability/logger', () => ({ logger: { error: jest.fn() } }))
+let mockLevel: { currentLevelId: string | null; isCustomWird: boolean } = {
+  currentLevelId: 'level-1',
+  isCustomWird: false,
+}
 jest.mock('../../wird/useWirdLevel', () => ({
-  useWirdLevel: () => ({ currentLevelId: 'level-1' }),
+  useWirdLevel: () => mockLevel,
 }))
 jest.mock('../LocationSection', () => ({ LocationSection: () => null }))
 jest.mock('../SoundPreviewSection', () => ({ SoundPreviewSection: () => null }))
@@ -463,6 +467,13 @@ describe('SettingsRoute', () => {
     expect(
       screen.getByRole('switch', { name: NATIVE_SETTINGS_COPY.notifications.countdownTitle }),
     ).toBeDisabled()
+  })
+
+  it('names the custom wird in the level row', () => {
+    mockLevel = { currentLevelId: null, isCustomWird: true }
+    render(<SettingsRoute />)
+    expect(screen.getByText('ورد مخصص')).toBeTruthy()
+    mockLevel = { currentLevelId: 'level-1', isCustomWird: false }
   })
 
   it('disables countdown when notifications are switched off', () => {
