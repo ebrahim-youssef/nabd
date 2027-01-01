@@ -6,6 +6,7 @@ import { CUSTOM_WIRD_COPY as COPY } from '../copy'
 import { CustomWirdRoute } from '../CustomWirdRoute'
 import { REVIEW_STEP, SMALLEST_WIRD } from '../logic'
 
+let mockToday = '2027-01-01'
 const mockReplace = jest.fn()
 const mockShow = jest.fn()
 const mockRepository = {
@@ -24,7 +25,7 @@ jest.mock('expo-sqlite', () => {
   const database = {}
   return { useSQLiteContext: () => database }
 })
-jest.mock('../../day-plan/WirdTodayProvider', () => ({ useWirdToday: () => '2027-01-01' }))
+jest.mock('../../day-plan/WirdTodayProvider', () => ({ useWirdToday: () => mockToday }))
 jest.mock('../../device/prayerAlarms', () => ({ requestPrayerReschedule: jest.fn() }))
 jest.mock('../../observability/logger', () => ({ logger: { error: jest.fn() } }))
 jest.mock('../../ui/ToastProvider', () => ({ useToast: () => ({ show: mockShow }) }))
@@ -129,6 +130,38 @@ describe('custom wird questions', () => {
     act(() => mockShow.mock.lastCall[0].onUndo())
     expect(screen.getByText(COPY.reviewTitle)).toBeTruthy()
     expect(lastDraft().choices).toEqual(choices)
+  })
+
+  it('keeps an answer given while the draft is read again', async () => {
+    await openWith(0)
+    let finishRead = (_draft: unknown) => {}
+    mockRepository.readDraft.mockReturnValue(
+      new Promise((resolve) => {
+        finishRead = resolve
+      }),
+    )
+    mockToday = '2027-01-02'
+    screen.rerender(<CustomWirdRoute />)
+    press(COPY.next)
+    await act(async () => finishRead({ step: 0, choices: SMALLEST_WIRD }))
+    expect(screen.getByText(COPY.sections[1])).toBeTruthy()
+    mockToday = '2027-01-01'
+  })
+
+  it('saves no draft while the wird is being confirmed', async () => {
+    let finishConfirm = (_result: unknown) => {}
+    mockRepository.confirm.mockReturnValue(
+      new Promise((resolve) => {
+        finishConfirm = resolve
+      }),
+    )
+    await openWith(REVIEW_STEP)
+    press(COPY.confirm)
+    fireEvent.press(screen.getByText(COPY.sections[0]))
+    expect(mockRepository.saveDraft).not.toHaveBeenCalled()
+    expect(screen.getByText(COPY.reviewTitle)).toBeTruthy()
+    await act(async () => finishConfirm({ ok: true, value: { created: true } }))
+    expect(mockReplace).toHaveBeenCalledWith('/level')
   })
 
   it('stays on the review when saving fails', async () => {

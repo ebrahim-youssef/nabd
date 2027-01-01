@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useSQLiteContext } from 'expo-sqlite'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { BackHandler, View } from 'react-native'
 
 import { useWirdToday } from '../day-plan/WirdTodayProvider'
@@ -74,12 +74,17 @@ export function CustomWirdRoute() {
   const [form, setForm] = useState<Form | null>(null)
   const [hasLoadFailed, setHasLoadFailed] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const isConfirming = useRef(false)
+  const lastChange = useRef(0)
 
   const load = useCallback(async () => {
     setHasLoadFailed(false)
+    const changeBeforeLoad = (lastChange.current += 1)
     try {
       const draft = await repository.readDraft()
       const current = draft ? null : await repository.readCurrentChoices(today)
+      // An answer given while the draft was read, or a newer read, is the later word.
+      if (lastChange.current !== changeBeforeLoad) return
       if (draft) setForm(openForm(draft.step, draft.choices))
       else setForm(current ? openForm(REVIEW_STEP, current) : openForm(0, SMALLEST_WIRD))
     } catch (cause: unknown) {
@@ -97,6 +102,9 @@ export function CustomWirdRoute() {
   // A lost draft only costs the answers of this visit, so a failed write is logged, not shown.
   const update = useCallback(
     (next: Form) => {
+      // A draft saved after the confirmation would bring the old answers back.
+      if (isConfirming.current) return
+      lastChange.current += 1
       setForm(next)
       void repository
         .saveDraft({ step: next.step, choices: next.choices }, Date.now())
@@ -120,8 +128,11 @@ export function CustomWirdRoute() {
   )
 
   async function confirm(choices: CustomWirdChoices) {
+    if (isConfirming.current) return
+    isConfirming.current = true
     setIsSaving(true)
     const result = await repository.confirm(choices, today, Date.now())
+    isConfirming.current = false
     setIsSaving(false)
     if (!result.ok) {
       toast.show({ message: COPY.saveFailed })
