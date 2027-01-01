@@ -53,6 +53,7 @@ export type WirdArea = {
 export type WirdSchedule =
   | { type: 'daily' }
   | { type: 'monthly-goal'; target: number }
+  | { type: 'weekly-goal'; target: number }
   | { type: 'weekdays'; days: number[] }
 
 export type WirdItem = {
@@ -72,6 +73,8 @@ export type WirdItem = {
   // الإثنين والخميس = [1, 4]. A soft target — display + attainment only; it does NOT gate
   // scheduling (unlike `weekdays`), so the item still shows and counts on every day.
   targetDays?: number[]
+  completion?: 'any'
+  alternateFrom?: DayId
 }
 
 // The full wird as a single snapshot (whole-wird versioning, ADR-0006 §1).

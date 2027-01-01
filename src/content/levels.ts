@@ -20,7 +20,7 @@ export type WirdLevel = {
 
 export type { LevelId } from '../wird/types'
 
-const AREAS = [
+export const AREAS = [
   { id: 'prayers', label: 'الصلوات', order: 0 },
   { id: 'quran', label: 'القرآن', order: 1 },
   { id: 'adhkar', label: 'الأذكار', order: 2 },
@@ -44,7 +44,7 @@ const PRAYERS: {
   { id: 'isha', label: 'العشاء', before: null, after: 'ركعتان' },
 ]
 
-function prayerItems(inCongregation: boolean, withSunnahAndAdhkar = false): WirdItem[] {
+export function prayerItems(inCongregation: boolean, withSunnahAndAdhkar = false): WirdItem[] {
   const suffix = inCongregation ? ' (جماعة)' : ''
   const items: WirdItem[] = []
   for (const prayer of PRAYERS) {
@@ -85,7 +85,7 @@ function prayerItems(inCongregation: boolean, withSunnahAndAdhkar = false): Wird
 }
 
 // The five daily adhkar counters shared by every level — only the target grows.
-function dhikrCounters(target: number): WirdItem[] {
+export function dhikrCounters(target: number): WirdItem[] {
   return [
     {
       id: 'istighfar',
@@ -125,7 +125,7 @@ function dhikrCounters(target: number): WirdItem[] {
   ]
 }
 
-const MORNING_EVENING: WirdItem[] = [
+export const MORNING_EVENING: WirdItem[] = [
   { id: 'morning-adhkar', areaId: 'adhkar', label: 'أذكار الصباح', kind: 'checkbox' },
   { id: 'evening-adhkar', areaId: 'adhkar', label: 'أذكار المساء', kind: 'checkbox' },
 ]
