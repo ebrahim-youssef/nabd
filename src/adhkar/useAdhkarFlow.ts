@@ -84,11 +84,13 @@ export function useAdhkarFlow(
       current.current = next
       setStored({ key: flowKey, flow: next })
       if (persisted) void repository.writeFlowProgress(categoryId, day, next)
-      if (finishedNow) {
-        void repository.completeLinkedWirdItem(day, categoryId, now()).then((result) => {
-          if (result.ok && result.value) refreshLiveRepositoryQueries()
-          if (result.ok) setMarked({ key: flowKey, value: true })
-        })
+      if (finishedNow || (persisted && completedDhikr)) {
+        void repository
+          .completeLinkedWirdItem(day, categoryId, now(), finishedNow ? 'set' : 'dhikr')
+          .then((result) => {
+            if (result.ok && result.value) refreshLiveRepositoryQueries()
+            if (finishedNow && result.ok) setMarked({ key: flowKey, value: true })
+          })
       }
       return completedDhikr
     },

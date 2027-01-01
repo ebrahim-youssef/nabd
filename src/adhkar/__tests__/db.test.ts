@@ -48,7 +48,7 @@ describe('native adhkar repository', () => {
     })
     const repository = createAdhkarRepository(database)
 
-    await expect(repository.completeLinkedWirdItem(DAY, 'morning', 10)).resolves.toEqual({
+    await expect(repository.completeLinkedWirdItem(DAY, 'morning', 10, 'set')).resolves.toEqual({
       ok: true,
       value: null,
     })
@@ -121,7 +121,9 @@ describe('native adhkar repository', () => {
       }),
     )
 
-    await expect(repository.completeLinkedWirdItem(DAY, 'morning', 10)).resolves.toMatchObject({
+    await expect(
+      repository.completeLinkedWirdItem(DAY, 'morning', 10, 'set'),
+    ).resolves.toMatchObject({
       ok: true,
       value: { itemId: 'morning-adhkar', done: true },
     })
@@ -136,7 +138,7 @@ describe('native adhkar repository', () => {
         at: 10,
       },
     ]
-    await expect(repository.completeLinkedWirdItem(DAY, 'morning', 11)).resolves.toEqual({
+    await expect(repository.completeLinkedWirdItem(DAY, 'morning', 11, 'set')).resolves.toEqual({
       ok: true,
       value: null,
     })
@@ -150,10 +152,53 @@ describe('native adhkar repository', () => {
     const repository = createAdhkarRepository(database)
 
     await expect(repository.isLinkedWirdItemDone(DAY, 'istighfar')).resolves.toBe(false)
-    await expect(repository.completeLinkedWirdItem(DAY, 'istighfar', 11)).resolves.toEqual({
+    await expect(repository.completeLinkedWirdItem(DAY, 'istighfar', 11, 'set')).resolves.toEqual({
       ok: true,
       value: null,
     })
     expect(database.withExclusiveTransactionAsync).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['dhikr', 'any', true],
+    ['dhikr', undefined, false],
+    ['set', 'any', true],
+    ['set', undefined, true],
+  ] as const)('handles %s completion with threshold %s', async (completed, completion, writes) => {
+    const getAllAsync = jest.fn(
+      async <T>() =>
+        [
+          {
+            id: 'version-1',
+            effective_from: DAY,
+            definition_json: JSON.stringify({ items: [{ id: 'morning-adhkar', completion }] }),
+            created_at: 1,
+          },
+        ] as T[],
+    )
+    const getFirstAsync = jest.fn(async (source: string) =>
+      source.startsWith('INSERT INTO wird_entries')
+        ? {
+            id: 'entry-1',
+            day: DAY,
+            version_id: 'version-1',
+            item_id: 'morning-adhkar',
+            done: 1,
+            at: 10,
+          }
+        : null,
+    )
+    const repository = createAdhkarRepository(
+      databaseWithTransaction({
+        getAllAsync: getAllAsync as ProductDatabase['getAllAsync'],
+        getFirstAsync: getFirstAsync as ProductDatabase['getFirstAsync'],
+      }),
+    )
+
+    const result = await repository.completeLinkedWirdItem(DAY, 'morning', 10, completed)
+    expect(result.ok && result.value !== null).toBe(writes)
+    expect(
+      getFirstAsync.mock.calls.filter(([source]) => source.startsWith('INSERT INTO wird_entries')),
+    ).toHaveLength(writes ? 1 : 0)
   })
 })
