@@ -210,3 +210,24 @@ it('returns to the top when the dhikr changes but not for a partial count', asyn
   view.rerender(<AdhkarReader category={CATEGORY} />)
   expect(mockScrollTo).toHaveBeenCalledWith({ y: 0, animated: false })
 })
+
+it('ignores extra fast taps right after finishing a dhikr', async () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(1_000)
+  const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {})
+  mockFlow.state = { index: 0, count: 1, finished: false }
+  const view = await render(<AdhkarReader category={CATEGORY} />)
+  fireEvent.press(screen.getByLabelText(COPY.readerCountLabel))
+  expect(mockFlow.tap).toHaveBeenCalledTimes(1)
+
+  mockFlow.state = { index: 1, count: 0, finished: false }
+  await view.rerender(<AdhkarReader category={CATEGORY} />)
+  clock.mockReturnValue(1_300)
+  fireEvent.press(screen.getByLabelText(COPY.readerSaidOnceLabel))
+  expect(mockFlow.tap).toHaveBeenCalledTimes(1)
+
+  clock.mockReturnValue(1_400)
+  fireEvent.press(screen.getByLabelText(COPY.readerSaidOnceLabel))
+  expect(mockFlow.tap).toHaveBeenCalledTimes(2)
+  clock.mockRestore()
+  vibrate.mockRestore()
+})

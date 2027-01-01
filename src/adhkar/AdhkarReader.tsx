@@ -19,6 +19,7 @@ import { useDailyAdhkarProgress } from './useDailyAdhkarProgress'
 const VIBRATION_DURATION_MS = 20
 const PREVIEW_COUNT = 2
 const COUNTER_MIN_HEIGHT_DP = 72
+const NEXT_DHIKR_PAUSE_MS = 400
 
 type ReaderProgress = {
   counts: number[]
@@ -94,6 +95,7 @@ function Reader({ category, progress }: { category: AdhkarCategory; progress: Re
   const router = useRouter()
   const [expanded, setExpanded] = useState(false)
   const scrollRef = useRef<ScrollViewInstance>(null)
+  const pausedUntil = useRef(0)
   const index = progress.index
   const item = category.items[index]
   const count = progress.counts[index] ?? 0
@@ -106,9 +108,13 @@ function Reader({ category, progress }: { category: AdhkarCategory; progress: Re
   }, [category.id, item?.id])
 
   function increment() {
-    if (!item || count >= target || progress.loading) return
+    if (!item || count >= target || progress.loading || Date.now() < pausedUntil.current) return
     progress.onCount()
-    if (count + 1 === target) Vibration.vibrate(VIBRATION_DURATION_MS)
+    if (count + 1 === target) {
+      // Fast counting often adds a tap or two, which must not count a dhikr not read yet.
+      pausedUntil.current = Date.now() + NEXT_DHIKR_PAUSE_MS
+      Vibration.vibrate(VIBRATION_DURATION_MS)
+    }
   }
 
   if (progress.loadFailed && progress.onRetryLoad) {
@@ -163,6 +169,7 @@ function Reader({ category, progress }: { category: AdhkarCategory; progress: Re
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={countLabel}
+        accessibilityLiveRegion="polite"
         accessibilityValue={{ min: 0, max: target, now: count }}
         accessibilityActions={[{ name: 'increment' }]}
         onAccessibilityAction={(event) => {
@@ -274,6 +281,7 @@ function DhikrContent({ item, isCurrent = false }: { item: Dhikr; isCurrent?: bo
     <View className={isCurrent ? 'gap-4' : 'gap-2'}>
       <Text
         allowFontScaling
+        accessibilityLiveRegion={isCurrent ? 'polite' : 'none'}
         className={`font-text text-start text-ink ${isCurrent ? 'text-reading' : 'text-daily-line'}`}
       >
         {item.text}
