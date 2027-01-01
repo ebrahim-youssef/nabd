@@ -1,6 +1,8 @@
 import { compareDayId, weekdayOf } from './day'
 import type { DayId, WirdEntry, WirdItem, WirdVersion } from '../wird/types'
 
+const MS_PER_DAY = 86_400_000
+
 export function versionInForce(versions: WirdVersion[], day: DayId): WirdVersion | null {
   let best: WirdVersion | null = null
   for (const version of versions) {
@@ -31,4 +33,13 @@ export function latestStateByItem(entries: WirdEntry[]): Map<string, boolean> {
     }
   }
   return state
+}
+
+export function isPlannedOn(item: WirdItem, day: DayId): boolean | undefined {
+  if (item.targetDays) return item.targetDays.includes(weekdayOf(day))
+  if (!item.alternateFrom) return undefined
+  if (compareDayId(day, item.alternateFrom) < 0) return false
+  // A bare 'YYYY-MM-DD' parses as UTC midnight, so the difference is a whole number of days.
+  const daysSinceAnchor = (Date.parse(day) - Date.parse(item.alternateFrom)) / MS_PER_DAY
+  return daysSinceAnchor % 2 === 0
 }
