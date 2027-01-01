@@ -18,7 +18,10 @@ const mockRepository = {
   writeFlowProgress: jest.fn<Promise<void>, [string, string, FlowState]>(),
   clearFlowProgress: jest.fn<Promise<void>, [string]>(),
   isLinkedWirdItemDone: jest.fn<Promise<boolean>, [string, string]>(),
-  completeLinkedWirdItem: jest.fn<Promise<Result<WirdEntry | null>>, [string, string, number]>(),
+  completeLinkedWirdItem: jest.fn<
+    Promise<Result<WirdEntry | null>>,
+    [string, string, number, 'dhikr' | 'set']
+  >(),
 }
 
 jest.mock('../db', () => ({
@@ -56,7 +59,7 @@ describe('useAdhkarFlow', () => {
         result.current.tap(1)
         await Promise.resolve()
       })
-      expect(refreshLiveRepositoryQueries).toHaveBeenCalledTimes(calls)
+      expect(refreshLiveRepositoryQueries).toHaveBeenCalledTimes(calls * 2)
     },
   )
 
@@ -96,7 +99,32 @@ describe('useAdhkarFlow', () => {
       count: 1,
       finished: true,
     })
-    expect(mockRepository.completeLinkedWirdItem).toHaveBeenCalledWith('2026-09-20', 'morning', 123)
+    expect(mockRepository.completeLinkedWirdItem).toHaveBeenCalledWith(
+      '2026-09-20',
+      'morning',
+      123,
+      'set',
+    )
+  })
+
+  it('completes a dhikr only after its repetitions and marks the set at the end', async () => {
+    const items = [{ ...ITEMS[0], repeat: 2 }, ITEMS[1]]
+    const { result } = renderHook(() => useAdhkarFlow('morning', items, DAY, () => 123))
+    await waitFor(() => expect(mockRepository.isLinkedWirdItemDone).toHaveBeenCalled())
+    await act(async () => {
+      result.current.tap(0)
+    })
+    expect(mockRepository.completeLinkedWirdItem).not.toHaveBeenCalled()
+    await act(async () => {
+      result.current.tap(0)
+    })
+    expect(mockRepository.completeLinkedWirdItem).toHaveBeenCalledWith(DAY, 'morning', 123, 'dhikr')
+    expect(result.current.markedInWird).toBe(false)
+    await act(async () => {
+      result.current.tap(1)
+    })
+    expect(mockRepository.completeLinkedWirdItem).toHaveBeenCalledWith(DAY, 'morning', 123, 'set')
+    expect(result.current.markedInWird).toBe(true)
   })
 
   it('shows a pre-existing linked wird completion as finished', async () => {

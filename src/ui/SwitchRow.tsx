@@ -39,7 +39,7 @@ export function SwitchRow({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           onValueChange={() => undefined}
-          trackColor={{ false: theme.track, true: theme.accent }}
+          trackColor={{ false: theme.box, true: theme.accent }}
           thumbColor={theme.surface}
           value={value}
         />

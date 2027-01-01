@@ -6,22 +6,24 @@ import { useWirdLevel } from '../../wird/useWirdLevel'
 import { LevelRoute } from '../LevelRoute'
 
 const mockBack = jest.fn()
+const mockPush = jest.fn()
 const mockShow = jest.fn()
 const mockChangeLevel = jest.fn()
 const mockSetWirdLevel = jest.fn()
 const mockRefresh = jest.fn()
 const mockRepository = { listVersions: jest.fn(), setWirdLevel: mockSetWirdLevel }
 const mockLevel = {
-  currentLevelId: 'level-1' as (typeof WIRD_LEVELS)[number]['id'],
+  currentLevelId: 'level-1' as (typeof WIRD_LEVELS)[number]['id'] | null,
+  isCustomWird: false,
   canChangeLevel: true,
   isLoading: false,
   changeLevel: mockChangeLevel,
 }
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, canGoBack: () => true, replace: jest.fn() }),
+  useRouter: () => ({ back: mockBack, canGoBack: () => true, push: mockPush, replace: jest.fn() }),
 }))
-jest.mock('lucide-react-native', () => ({ ArrowRight: () => null }))
+jest.mock('lucide-react-native', () => ({ ArrowRight: () => null, ChevronLeft: () => null }))
 jest.mock('../../day-plan/WirdTodayProvider', () => ({ useWirdToday: () => '2026-09-20' }))
 jest.mock('../../wird/useWirdLevel', () => ({ useWirdLevel: jest.fn() }))
 jest.mock('../../wird/useWirdRepository', () => ({
@@ -76,6 +78,31 @@ describe('level page', () => {
     fireEvent.press(screen.getByText(WIRD_LEVELS[0].title))
     expect(screen.getByRole('button', { name: 'حفظ — يبدأ من الغد' })).toBeEnabled()
   })
+
+  it('marks no level as current for a custom wird and waits for a choice', () => {
+    mockLevel.currentLevelId = null
+    render(<LevelRoute />)
+    expect(screen.getByRole('button', { name: 'حفظ — يبدأ من الغد' })).toBeDisabled()
+    fireEvent.press(screen.getByText(WIRD_LEVELS[0].title))
+    expect(screen.getByRole('button', { name: 'حفظ — يبدأ من الغد' })).toBeEnabled()
+  })
+
+  it('says when a confirmed custom wird starts tomorrow', () => {
+    jest.mocked(useWirdLevel).mockReturnValue({
+      ...mockLevel,
+      currentLevelId: null,
+      isCustomWird: true,
+    })
+    render(<LevelRoute />)
+    expect(screen.getByText('يبدأ غدًا')).toBeTruthy()
+  })
+
+  it('opens the custom wird questions', () => {
+    render(<LevelRoute />)
+    fireEvent.press(screen.getByTestId('custom-wird-row'))
+    expect(mockPush).toHaveBeenCalledWith('/custom-wird')
+  })
+
   it('shows a failure toast and stays on the page when saving fails', async () => {
     mockChangeLevel.mockResolvedValueOnce({ ok: false, error: 'set_failed' })
     render(<LevelRoute />)

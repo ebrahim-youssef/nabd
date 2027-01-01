@@ -1,6 +1,6 @@
-import { compareDayId, weekdayOf } from '../lib/day'
+import { compareDayId } from '../lib/day'
 import { toArabicIndic } from '../lib/format'
-import { isScheduledOn, latestStateByItem, versionInForce } from '../lib/wird'
+import { isPlannedOn, isScheduledOn, latestStateByItem, versionInForce } from '../lib/wird'
 import type { AreaStat, DayCompletion, ItemStat, RangeSummary } from './types'
 import type { DayId, WirdEntry, WirdItem, WirdVersion } from '../wird/types'
 
@@ -161,13 +161,14 @@ function longestRun(sequence: boolean[], value: boolean): number {
   return best
 }
 
-function itemDueOn(versions: WirdVersion[], item: WirdItem, day: DayId): boolean {
+// The item as the plan of that day had it, or null when it was not due.
+function itemDueOn(versions: WirdVersion[], item: WirdItem, day: DayId): WirdItem | null {
   const inVersion = versionInForce(versions, day)?.definition.items.find(
     (candidate) => candidate.id === item.id,
   )
-  if (!inVersion || !isScheduledOn(inVersion, day)) return false
-  if (!item.optional && inVersion.optional) return false
-  return true
+  if (!inVersion || !isScheduledOn(inVersion, day)) return null
+  if (!item.optional && inVersion.optional) return null
+  return inVersion
 }
 
 type ItemSeries = {
@@ -191,11 +192,12 @@ function itemSeries(
   let attainmentWindow = 0
   for (const day of days) {
     if (compareDayId(day, today) > 0) break
-    if (!itemDueOn(versions, item, day)) continue
+    const dueItem = itemDueOn(versions, item, day)
+    if (!dueItem) continue
     const done = doneByDay.get(day) ?? false
     sequence.push(done)
     lastActiveDay = day
-    if (item.targetDays?.includes(weekdayOf(day))) {
+    if (isPlannedOn(dueItem, day)) {
       attainmentWindow += 1
       if (done) attainmentDone += 1
     }
@@ -228,9 +230,10 @@ export function itemStat(
     currentStreak: trailingRun(sequence, true),
     longestStreak: longestRun(sequence, true),
     currentMissStreak: item.optional ? 0 : trailingRun(sequence, false),
-    attainment: item.targetDays
-      ? { done: series.attainmentDone, window: series.attainmentWindow }
-      : null,
+    attainment:
+      item.targetDays || item.alternateFrom
+        ? { done: series.attainmentDone, window: series.attainmentWindow }
+        : null,
   }
 }
 

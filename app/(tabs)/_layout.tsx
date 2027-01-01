@@ -23,6 +23,7 @@ function TabsContent() {
         <Tabs.Screen name="adhkar" />
         <Tabs.Screen name="more" />
         <Tabs.Screen name="level" />
+        <Tabs.Screen name="custom-wird" />
         <Tabs.Screen name="libraries" />
         <Tabs.Screen name="niyyat" />
         <Tabs.Screen name="prayer-times" />

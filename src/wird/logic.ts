@@ -1,4 +1,6 @@
-import { monthOf, nextDay, weekdayOf } from '../lib/day'
+import { buildCustomWird } from './customWird'
+import { parseCustomWirdAnswers } from './customWirdAnswers'
+import { isDayId, monthOf, nextDay, weekdayOf } from '../lib/day'
 import { isScheduledOn, latestStateByItem } from '../lib/wird'
 import type {
   ChecklistAreaView,
@@ -18,9 +20,18 @@ export type VersionHealingPlan = {
 }
 
 export function monthlyDoneDays(entries: WirdEntry[], itemId: string, month: string): number {
+  return doneDaysInRange(entries, itemId, month + '-01', month + '-31')
+}
+
+export function doneDaysInRange(
+  entries: WirdEntry[],
+  itemId: string,
+  from: DayId,
+  to: DayId,
+): number {
   const latestByDay = new Map<string, { at: number; done: boolean }>()
   for (const entry of entries) {
-    if (entry.itemId !== itemId || monthOf(entry.day) !== month) continue
+    if (entry.itemId !== itemId || entry.day < from || entry.day > to) continue
     const seen = latestByDay.get(entry.day)
     if (!seen || entry.at >= seen.at) latestByDay.set(entry.day, { at: entry.at, done: entry.done })
   }
@@ -33,6 +44,16 @@ export function levelMatching<L extends { wird: WirdDefinition }>(
   definition: WirdDefinition,
   levels: L[],
 ): L | null {
+  if (definition.source?.kind === 'preset') {
+    const levelId = definition.source.levelId
+    return (
+      levels.find(
+        (level) => level.wird.source?.kind === 'preset' && level.wird.source.levelId === levelId,
+      ) ?? null
+    )
+  }
+  // Only a definition from before sources existed is matched by its target.
+  if (definition.source) return null
   const target = definition.items.find((item) => item.kind === 'counter')?.target
   if (target === undefined) return null
   return (
@@ -114,6 +135,17 @@ export function planVersionHealing(
 ): VersionHealingPlan | null {
   if (!current) return null
 
+  if (current.definition.source?.kind === 'custom') {
+    const source = current.definition.source
+    if (source.schemaVersion !== 1) return null
+    const answers = parseCustomWirdAnswers(source.answers)
+    if (!answers) return null
+    const definition = buildCustomWird(answers)
+    return sameDefinition(current.definition, definition)
+      ? null
+      : { definition, effectiveFrom: nextDay(today) }
+  }
+
   const level = levelMatching(current.definition, levels)
   if (!level || sameDefinition(current.definition, level.wird)) return null
 
@@ -139,7 +171,8 @@ function isSchedule(value: unknown): boolean {
   if (value === undefined) return true
   if (!isRecord(value)) return false
   if (value.type === 'daily') return true
-  if (value.type === 'monthly-goal') return isPositiveInteger(value.target)
+  if (value.type === 'monthly-goal' || value.type === 'weekly-goal')
+    return isPositiveInteger(value.target)
   return value.type === 'weekdays' && Array.isArray(value.days) && value.days.every(isWeekday)
 }
 
@@ -147,6 +180,15 @@ export function parseDefinition(source: string): WirdDefinition | null {
   try {
     const value: unknown = JSON.parse(source)
     if (!isRecord(value) || !Array.isArray(value.areas) || !Array.isArray(value.items)) return null
+    const identity = value.source
+    const hasValidIdentity =
+      isRecord(identity) &&
+      ((identity.kind === 'preset' &&
+        (identity.levelId === 'level-1' ||
+          identity.levelId === 'level-2' ||
+          identity.levelId === 'level-3')) ||
+        identity.kind === 'custom')
+    if (!hasValidIdentity) delete value.source
     const validAreas = value.areas.every(
       (area) =>
         isRecord(area) &&
@@ -174,6 +216,12 @@ export function parseDefinition(source: string): WirdDefinition | null {
       if (item.target !== undefined && !isPositiveInteger(item.target)) return false
       if (item.optional !== undefined && typeof item.optional !== 'boolean') return false
       if (item.minimum !== undefined && typeof item.minimum !== 'string') return false
+      if (item.completion !== undefined && item.completion !== 'any') return false
+      if (
+        item.alternateFrom !== undefined &&
+        (typeof item.alternateFrom !== 'string' || !isDayId(item.alternateFrom))
+      )
+        return false
       return (
         item.targetDays === undefined ||
         (Array.isArray(item.targetDays) && item.targetDays.every(isWeekday))

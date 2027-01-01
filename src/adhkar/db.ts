@@ -27,6 +27,7 @@ export type AdhkarRepository = AdhkarProgressRepository & {
     day: DayId,
     categoryId: string,
     at: number,
+    completed: 'dhikr' | 'set',
   ): Promise<Result<WirdEntry | null>>
 }
 export function createAdhkarProgressRepository(
@@ -99,7 +100,7 @@ export function createAdhkarRepository(database: ProductDatabase): AdhkarReposit
         return false
       }
     },
-    async completeLinkedWirdItem(day, categoryId, at) {
+    async completeLinkedWirdItem(day, categoryId, at, completed) {
       const itemId = CATEGORY_TO_WIRD_ITEM[categoryId]
       if (!itemId) return { ok: true, value: null }
 
@@ -108,6 +109,13 @@ export function createAdhkarRepository(database: ProductDatabase): AdhkarReposit
         await queueWrite(() =>
           runWirdStateTransaction(database, async (transaction) => {
             const version = await readVersionInForce(transaction, day)
+            if (
+              completed === 'dhikr' &&
+              !version?.definition.items.some(
+                (item) => item.id === itemId && item.completion === 'any',
+              )
+            )
+              return null
             const result = await setItemStateInTransaction(
               transaction,
               {

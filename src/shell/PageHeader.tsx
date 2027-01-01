@@ -14,10 +14,12 @@ export function PageHeader({
   title,
   backHref,
   directBack = false,
+  onBack,
 }: {
   title: string
   backHref?: string
   directBack?: boolean
+  onBack?: () => void
 }) {
   const router = useRouter()
   const theme = useThemeColors()
@@ -30,9 +32,11 @@ export function PageHeader({
           accessibilityRole="button"
           hitSlop={BACK_HIT_SLOP_DP}
           className="size-9 items-center justify-center rounded-control border border-line bg-surface"
-          onPress={() =>
-            !directBack && router.canGoBack() ? router.back() : router.replace(backHref)
-          }
+          onPress={() => {
+            if (onBack) onBack()
+            else if (!directBack && router.canGoBack()) router.back()
+            else router.replace(backHref)
+          }}
           testID="page-back"
         >
           <ArrowRight accessible={false} color={theme.ink} size={ICON_SIZE} />

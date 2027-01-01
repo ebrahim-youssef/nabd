@@ -14,6 +14,74 @@ import {
 } from '../logic'
 
 describe('native stats formatting', () => {
+  it('counts alternate planned days and handles a future-only window', () => {
+    const fasting: WirdItem = {
+      id: 'fast',
+      areaId: 'prayers',
+      label: 'fast',
+      kind: 'checkbox',
+      optional: true,
+      alternateFrom: '2026-07-01',
+    }
+    const version: WirdVersion = {
+      id: 'v1',
+      effectiveFrom: '2026-07-01',
+      definition: { areas: [], items: [fasting] },
+      createdAt: 1,
+    }
+    expect(
+      itemStat(
+        [version],
+        [entry('2026-07-01', 'fast', true, 1)],
+        fasting,
+        ['2026-07-01', '2026-07-02', '2026-07-03'],
+        '2026-07-03',
+      ).attainment,
+    ).toEqual({ done: 1, window: 2 })
+    expect(itemStat([version], [], fasting, ['2026-07-03'], '2026-07-01').attainment).toEqual({
+      done: 0,
+      window: 0,
+    })
+  })
+
+  it('measures each day against the fasting plan of that day', () => {
+    const alternate: WirdItem = {
+      id: 'fast',
+      areaId: 'prayers',
+      label: 'fast',
+      kind: 'checkbox',
+      optional: true,
+      alternateFrom: '2026-07-01',
+    }
+    const mondays: WirdItem = { ...alternate, alternateFrom: undefined, targetDays: [1] }
+    const versions: WirdVersion[] = [
+      {
+        id: 'v1',
+        effectiveFrom: '2026-07-01',
+        definition: { areas: [], items: [alternate] },
+        createdAt: 1,
+      },
+      {
+        id: 'v2',
+        effectiveFrom: '2026-07-04',
+        definition: { areas: [], items: [mondays] },
+        createdAt: 2,
+      },
+    ]
+    const days = [
+      '2026-07-01',
+      '2026-07-02',
+      '2026-07-03',
+      '2026-07-04',
+      '2026-07-05',
+      '2026-07-06',
+    ]
+    expect(itemStat(versions, [], mondays, days, '2026-07-06').attainment).toEqual({
+      done: 0,
+      window: 3,
+    })
+  })
+
   it('calculates a rounded completion percentage with a zero denominator guard', () => {
     expect(completionPercent(2, 3)).toBe(67)
     expect(completionPercent(0, 0)).toBe(0)

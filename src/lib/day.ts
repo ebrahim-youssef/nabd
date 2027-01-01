@@ -102,3 +102,15 @@ export function daysInRange(from: DayId, to: DayId): DayId[] {
   }
   return days
 }
+
+const FRIDAY = 5
+const SATURDAY = 6
+
+// The Saturday to Friday week that holds `day` (the window for weekly goals, ADR-0027).
+export function weekRange(day: DayId): { from: DayId; to: DayId } {
+  let from = day
+  while (weekdayOf(from) !== SATURDAY) from = previousDay(from)
+  let to = day
+  while (weekdayOf(to) !== FRIDAY) to = nextDay(to)
+  return { from, to }
+}

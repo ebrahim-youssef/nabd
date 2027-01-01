@@ -19,9 +19,7 @@ export function useWirdLevel() {
     return byDay !== 0 ? byDay : b.createdAt - a.createdAt
   })
   const latestVersion = sortedVersions[0]
-  const currentLevel = latestVersion
-    ? levelMatching(latestVersion.definition, WIRD_LEVELS)
-    : WIRD_LEVELS[0]
+  const currentLevel = latestVersion ? levelMatching(latestVersion.definition, WIRD_LEVELS) : null
   const canChangeLevel = Boolean(latestVersion)
 
   const changeLevel = useCallback(
@@ -43,7 +41,8 @@ export function useWirdLevel() {
   )
 
   return {
-    currentLevelId: currentLevel?.id ?? WIRD_LEVELS[0].id,
+    currentLevelId: currentLevel?.id ?? null,
+    isCustomWird: latestVersion?.definition.source?.kind === 'custom',
     canChangeLevel,
     changeLevel,
     isLoading,

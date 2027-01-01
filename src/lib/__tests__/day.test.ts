@@ -8,6 +8,7 @@ import {
   previousDay,
   toDayId,
   weekdayOf,
+  weekRange,
 } from '../day'
 
 describe('weekdayOf', () => {
@@ -97,5 +98,14 @@ describe('calendar day stepping', () => {
     expect(previousDay('2024-03-01')).toBe('2024-02-29')
     expect(nextDay(previousDay('2027-01-01'))).toBe('2027-01-01')
     expect(previousDay('2027-01-01')).toBe('2026-12-31')
+  })
+})
+
+describe('weekRange', () => {
+  it('covers Saturday to Friday across years', () => {
+    const range = { from: '2026-12-26', to: '2027-01-01' }
+    expect(weekRange('2026-12-26')).toEqual(range)
+    expect(weekRange('2026-12-31')).toEqual(range)
+    expect(weekRange('2027-01-01')).toEqual(range)
   })
 })

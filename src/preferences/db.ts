@@ -5,6 +5,7 @@ import type { ProductDatabase } from '../db/productDatabase'
 import { requestWidgetSnapshotWrite } from '../device/widgetSnapshotWriter'
 
 export const PREFERENCE_KEYS = {
+  customWirdDraft: 'nabd:custom-wird-draft',
   celebratedDay: 'nabd:celebrated-day',
   calculationMethod: 'nabd:prayer-calculation-method',
   city: 'nabd:city',

@@ -29,7 +29,7 @@ export function OptionCard({
     >
       <View
         className={`size-5 items-center justify-center rounded-pill border ${
-          selected ? 'border-accent' : 'border-line'
+          selected ? 'border-accent' : 'border-box'
         }`}
       >
         {selected ? <View className="size-2.5 rounded-pill bg-accent" /> : null}

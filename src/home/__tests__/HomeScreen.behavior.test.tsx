@@ -159,7 +159,7 @@ describe('HomeScreen', () => {
 
     fireEvent.press(screen.getByRole('checkbox', { name: /سنة الظهر القبلية/ }))
     expect(toggle).toHaveBeenLastCalledWith(DAY, 'rawatib-dhuhr-before', true, false)
-    expect(await screen.findByText('سُجّل سنة الظهر القبلية')).toBeTruthy()
+    expect(await screen.findByText('تم تسجيل سنة الظهر القبلية')).toBeTruthy()
     fireEvent.press(screen.getByRole('button', { name: 'تراجع' }))
     await waitFor(() => expect(toggle).toHaveBeenLastCalledWith(DAY, 'rawatib-dhuhr-before', false))
     await waitFor(() => expect(screen.queryByTestId('home-toast')).toBeNull())
@@ -223,7 +223,7 @@ describe('HomeScreen', () => {
     await act(async () => fireEvent.press(screen.getByTestId('home-row-rawatib-dhuhr-before')))
     await act(async () => fireEvent.press(screen.getByTestId('home-row-dhuhr')))
     await act(async () => resolveFirst(true))
-    expect(screen.getByTestId('home-toast')).toHaveTextContent(/سُجّل سنة الظهر القبلية/)
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/تم تسجيل سنة الظهر القبلية/)
     await act(async () => resolveSecond(false))
 
     expect(screen.getByTestId('home-toast')).toHaveTextContent(/تعذّر حفظ/)
@@ -245,7 +245,7 @@ describe('HomeScreen', () => {
 
     fireEvent.press(screen.getByRole('button', { name: /لم يُسجَّل/ }))
     await act(async () => fireEvent.press(screen.getByTestId(`sheet-row-${firstItem.id}`)))
-    expect(await screen.findByText(`سُجّل ${firstItem.label}`)).toBeTruthy()
+    expect(await screen.findByText(`تم تسجيل ${firstItem.label}`)).toBeTruthy()
     await act(async () => fireEvent.press(screen.getByTestId(`sheet-row-${secondItem.id}`)))
     fireEvent.press(screen.getByTestId('bottom-sheet-scrim', { includeHiddenElements: true }))
     expect(screen.queryByTestId('home-toast')).toBeNull()
@@ -276,7 +276,7 @@ describe('HomeScreen', () => {
     const [resolveFirst, resolveSecond] = resolvers
     await act(async () => (inOrder ? resolveFirst : resolveSecond)(true))
     await act(async () => (inOrder ? resolveSecond : resolveFirst)(true))
-    expect(screen.getByTestId('home-toast')).toHaveTextContent(/سُجّل الظهر/)
+    expect(screen.getByTestId('home-toast')).toHaveTextContent(/تم تسجيل الظهر/)
 
     toggle.mockResolvedValue(true)
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'تراجع' })))
@@ -417,7 +417,7 @@ describe('HomeScreen', () => {
 
     fireEvent.press(screen.getByRole('button', { name: /لم يُسجَّل/ }))
     fireEvent.press(screen.getByTestId(`sheet-row-${item.id}`))
-    expect(await screen.findByText(`سُجّل ${item.label}`)).toBeTruthy()
+    expect(await screen.findByText(`تم تسجيل ${item.label}`)).toBeTruthy()
 
     await act(async () => {
       currentPlan = {

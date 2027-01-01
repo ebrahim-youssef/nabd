@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router'
 import { BarChart3, Clock, History, Settings } from 'lucide-react-native'
 import { View } from 'react-native'
 
+import { CUSTOM_WIRD_COPY } from '../custom-wird/copy'
 import { WIRD_LEVELS } from '../content/levels'
 import { toArabicIndic } from '../lib/format'
 import { formatPrayerTime } from '../prayer-times/formatPrayerTime'
@@ -26,7 +27,9 @@ export function MoreRoute() {
     ? `${nextPrayer.label}\u00a0${formatPrayerTime(nextPrayer.at)}`
     : undefined
   const qadaTotal = Object.values(data.qada).reduce((total, count) => total + count, 0)
-  const levelTitle = WIRD_LEVELS.find((entry) => entry.id === level.currentLevelId)?.title
+  const levelTitle = level.isCustomWird
+    ? CUSTOM_WIRD_COPY.title
+    : WIRD_LEVELS.find((entry) => entry.id === level.currentLevelId)?.title
   const version = Constants.expoConfig?.version?.replace(/\d/g, (digit) =>
     toArabicIndic(Number(digit)),
   )

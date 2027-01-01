@@ -9,13 +9,20 @@ export function Toast({ message, onUndo, testID }: ToastProps) {
   return (
     <View
       accessibilityLiveRegion="polite"
-      className="flex-row items-center justify-between rounded-button bg-ink px-4 py-2.5"
+      className="flex-row items-center justify-between min-h-[48px] rounded-button bg-ink px-4"
       testID={testID}
     >
-      <Text className="flex-1 font-sans-medium text-body text-bg">{message}</Text>
+      <View className="flex-1 py-2">
+        <Text className="font-sans-medium text-body text-bg">{message}</Text>
+      </View>
       {onUndo ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={uiCopy.undo} onPress={onUndo}>
-          <Text className="ms-4 font-sans-bold text-body text-toast-action">{uiCopy.undo}</Text>
+        <Pressable
+          accessibilityLabel={uiCopy.undo}
+          accessibilityRole="button"
+          className="min-h-[48px] min-w-[48px] justify-center ps-4"
+          onPress={onUndo}
+        >
+          <Text className="font-sans-bold text-body text-toast-action">{uiCopy.undo}</Text>
         </Pressable>
       ) : null}
     </View>

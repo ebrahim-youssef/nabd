@@ -1,6 +1,6 @@
 import type { DayId, WirdDefinition, WirdEntry, WirdVersion } from '../../wird/types'
 
-import { latestStateByItem, versionInForce } from '../wird'
+import { isPlannedOn, latestStateByItem, versionInForce } from '../wird'
 
 const DAY: DayId = '2026-07-14'
 
@@ -67,5 +67,19 @@ describe('latestStateByItem', () => {
   it('is order-independent', () => {
     const state = latestStateByItem([entry('fajr', false, 200), entry('fajr', true, 100)])
     expect(state.get('fajr')).toBe(false)
+  })
+})
+
+describe('isPlannedOn', () => {
+  it('marks planned weekdays and alternating days', () => {
+    const item = definition.items[0]
+    expect(isPlannedOn(item, DAY)).toBeUndefined()
+    expect(isPlannedOn({ ...item, targetDays: [1] }, '2026-07-13')).toBe(true)
+    expect(isPlannedOn({ ...item, targetDays: [1] }, DAY)).toBe(false)
+    const alternate = { ...item, alternateFrom: DAY }
+    expect(isPlannedOn(alternate, '2026-07-13')).toBe(false)
+    expect(isPlannedOn(alternate, DAY)).toBe(true)
+    expect(isPlannedOn(alternate, '2026-07-15')).toBe(false)
+    expect(isPlannedOn(alternate, '2026-07-16')).toBe(true)
   })
 })
