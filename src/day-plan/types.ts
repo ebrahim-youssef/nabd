@@ -8,7 +8,7 @@ export type DayPlanInput = {
   nextFajr: number | null
   definition: WirdDefinition
   entries: WirdEntry[]
-  monthEntries?: WirdEntry[]
+  goalEntries?: WirdEntry[]
 }
 
 export type DayPlanWindow = { start: number; end: number }
@@ -21,6 +21,7 @@ export type DayPlanItem = {
   kind: WirdItemKind
   target?: number
   minimum?: string
+  plannedToday?: boolean
 }
 
 export type DayPlanBlock = {
@@ -43,8 +44,9 @@ export type TimedActId = 'morning-adhkar' | 'duha' | 'evening-adhkar' | 'qiyam'
 
 export type DayPlanMarker = { id: string; label: string; at: number }
 
-export type MonthlyGoalRow = {
+export type GoalRow = {
   item: DayPlanItem
+  period: 'week' | 'month'
   progress: { done: number; target: number }
 }
 
@@ -59,7 +61,7 @@ export type DayPlan = {
   unrecorded: DayPlanItem[]
   anyTime: DayPlanItem[]
   anyTimeProgress: { done: number; total: number }
-  monthly: MonthlyGoalRow[]
+  goals: GoalRow[]
   progress: { done: number; required: number }
   phase: 'day' | 'night' | null
 }

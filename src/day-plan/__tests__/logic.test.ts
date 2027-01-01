@@ -5,7 +5,14 @@ import { WIRD_LEVELS } from '../../content/levels'
 import { ADHKAR_LIBRARY } from '../../content/adhkar'
 import { DAILY_ADHKAR_CATEGORY } from '../../content/daily-adhkar'
 import { INTENTIONS_LIBRARY } from '../../content/intentions'
-import { buildDayPlan, dailyLines, isUsableDayTimes, nightTimings, resolveWirdDay } from '../logic'
+import {
+  buildDayPlan,
+  dailyLines,
+  goalEntriesRange,
+  isUsableDayTimes,
+  nightTimings,
+  resolveWirdDay,
+} from '../logic'
 import { GENERAL_ADHKAR } from '../../content/general-adhkar'
 import type { DayPrayerTimes } from '../../prayer-times/logic'
 import type { DayId, WirdDefinition, WirdEntry } from '../../wird/types'
@@ -67,6 +74,62 @@ describe('nightTimings', () => {
 })
 
 describe('buildDayPlan', () => {
+  it('covers the month and its crossing week', () => {
+    expect(goalEntriesRange('2026-06-01')).toEqual({ from: '2026-05-30', to: '2026-06-31' })
+    expect(goalEntriesRange('2026-06-30')).toEqual({ from: '2026-06-01', to: '2026-07-03' })
+  })
+
+  it('counts weekly goals across months and places witr before qiyam', () => {
+    const definition: WirdDefinition = {
+      areas: [],
+      items: [
+        { id: 'qiyam', areaId: 'a', label: 'qiyam', kind: 'checkbox' },
+        { id: 'witr', areaId: 'a', label: 'witr', kind: 'checkbox' },
+        {
+          id: 'fast',
+          areaId: 'a',
+          label: 'fast',
+          kind: 'checkbox',
+          schedule: { type: 'weekly-goal', target: 3 },
+          alternateFrom: '2026-05-30',
+        },
+      ],
+    }
+    const plan = buildDayPlan({
+      now: FAJR,
+      day: '2026-06-01',
+      times: null,
+      nextFajr: null,
+      definition,
+      entries: [],
+      goalEntries: [
+        entry('fast', true, '2026-05-29'),
+        entry('fast', true, '2026-05-30'),
+        entry('fast', true, '2026-06-01'),
+      ],
+    })
+    expect(plan.goals[0]).toMatchObject({
+      period: 'week',
+      progress: { done: 2, target: 3 },
+      item: { plannedToday: true },
+    })
+    expect(plan.timedActs.find((act) => act.id === 'qiyam')?.items.map((item) => item.id)).toEqual([
+      'witr',
+      'qiyam',
+    ])
+    expect(plan.timedActs.find((act) => act.id === 'qiyam')?.items[0]).not.toHaveProperty(
+      'plannedToday',
+    )
+    const next = buildDayPlan({
+      now: FAJR,
+      day: '2026-06-02',
+      times: null,
+      nextFajr: null,
+      definition,
+      entries: [],
+    })
+    expect(next.goals[0].item.plannedToday).toBe(false)
+  })
   const level = WIRD_LEVELS.find(({ id }) => id === 'level-3')!
   const definition: WirdDefinition = {
     ...level.wird,
@@ -101,7 +164,7 @@ describe('buildDayPlan', () => {
       ...plan.blocks.flatMap(({ items }) => items),
       ...plan.timedActs.flatMap(({ items }) => items),
       ...plan.anyTime,
-      ...plan.monthly.map(({ item }) => item),
+      ...plan.goals.map(({ item }) => item),
     ]
     const scheduledCount = definition.items.filter((item) => isScheduledOn(item, friday)).length
     expect(new Set(listed.map(({ id }) => id)).size).toBe(scheduledCount)
@@ -192,9 +255,9 @@ describe('buildDayPlan', () => {
       nextFajr,
       definition: monthlyDefinition,
       entries: [],
-      monthEntries: monthlyEntries,
+      goalEntries: monthlyEntries,
     })
-    expect(plan.monthly.find(({ item }) => item.id === 'fasting')).toMatchObject({
+    expect(plan.goals.find(({ item }) => item.id === 'fasting')).toMatchObject({
       progress: { done: 1, target: 3 },
     })
   })
@@ -248,7 +311,7 @@ describe('buildDayPlan', () => {
         ...plan.blocks.flatMap(({ items }) => items),
         ...plan.timedActs.flatMap(({ items }) => items),
         ...plan.anyTime,
-        ...plan.monthly.map(({ item }) => item),
+        ...plan.goals.map(({ item }) => item),
       ]
       expect(new Set(placed.map(({ id }) => id)).size).toBe(wird.items.length)
     }

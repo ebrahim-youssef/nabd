@@ -1,6 +1,6 @@
-import { monthOf, previousDay, toDayId, weekdayOf } from '../lib/day'
-import { isScheduledOn, latestStateByItem } from '../lib/wird'
-import { monthlyDoneDays } from '../wird/logic'
+import { monthOf, previousDay, toDayId, weekdayOf, weekRange } from '../lib/day'
+import { isPlannedOn, isScheduledOn, latestStateByItem } from '../lib/wird'
+import { doneDaysInRange } from '../wird/logic'
 import { INTENTIONS_LIBRARY } from '../content/intentions'
 import { GENERAL_ADHKAR } from '../content/general-adhkar'
 import type { DayPrayerTimes } from '../prayer-times/logic'
@@ -13,6 +13,7 @@ import type {
   DayPlanItem,
   DayPlanTimedAct,
   DayPlanWindow,
+  GoalRow,
   PrayerId,
   TimedActId,
 } from './types'
@@ -55,7 +56,13 @@ export function nightTimings(
   }
 }
 
-function itemView(item: WirdItem, states: Map<string, boolean>, label = item.label): DayPlanItem {
+function itemView(
+  item: WirdItem,
+  states: Map<string, boolean>,
+  day: DayId,
+  label = item.label,
+): DayPlanItem {
+  const plannedToday = isPlannedOn(item, day)
   return {
     id: item.id,
     label,
@@ -64,6 +71,7 @@ function itemView(item: WirdItem, states: Map<string, boolean>, label = item.lab
     kind: item.kind,
     target: item.target,
     ...(item.minimum === undefined ? {} : { minimum: item.minimum }),
+    ...(plannedToday === undefined ? {} : { plannedToday }),
   }
 }
 
@@ -121,7 +129,7 @@ type PlanWindows = {
 
 type PlacedDayItems = Pick<
   DayPlan,
-  'blocks' | 'timedActs' | 'anyTime' | 'anyTimeProgress' | 'monthly' | 'progress'
+  'blocks' | 'timedActs' | 'anyTime' | 'anyTimeProgress' | 'goals' | 'progress'
 >
 
 function planWindows(times: DayPrayerTimes | null, nextFajr: number | null): PlanWindows | null {
@@ -148,7 +156,7 @@ function placeDayItems(
   day: DayId,
   definition: WirdDefinition,
   entries: WirdEntry[],
-  monthEntries: WirdEntry[],
+  goalEntries: WirdEntry[],
   windows: PlanWindows | null,
   isFriday: boolean,
 ): PlacedDayItems {
@@ -161,10 +169,11 @@ function placeDayItems(
     TIMED_ACT_IDS.map((id): [TimedActId, WirdItem[]] => [id, []]),
   )
   const anyTimeItems: WirdItem[] = []
-  const monthlyItems: WirdItem[] = []
+  const goalItems: { item: WirdItem; period: GoalRow['period']; target: number }[] = []
   for (const item of scheduledItems) {
-    if (item.schedule?.type === 'monthly-goal') {
-      monthlyItems.push(item)
+    if (item.schedule?.type === 'monthly-goal' || item.schedule?.type === 'weekly-goal') {
+      const period = item.schedule.type === 'weekly-goal' ? 'week' : 'month'
+      goalItems.push({ item, period, target: item.schedule.target })
       continue
     }
     const prayer = prayerForItem(item.id)
@@ -172,7 +181,7 @@ function placeDayItems(
       byPrayer.get(prayer)?.push(item)
       continue
     }
-    const timedActId = TIMED_ACT_IDS.find((id) => id === item.id)
+    const timedActId = item.id === 'witr' ? 'qiyam' : TIMED_ACT_IDS.find((id) => id === item.id)
     if (timedActId) {
       byTimedAct.get(timedActId)?.push(item)
       continue
@@ -195,6 +204,7 @@ function placeDayItems(
         itemView(
           item,
           states,
+          day,
           isFriday && id === 'dhuhr' && item.id === 'dhuhr' ? FRIDAY_DHUHR_LABEL : item.label,
         ),
       )
@@ -210,21 +220,24 @@ function placeDayItems(
     id,
     label: TIMED_ACT_LABELS[id],
     window: windows?.timedActs[id] ?? null,
-    items: (byTimedAct.get(id) ?? []).map((item) => itemView(item, states)),
+    items: (byTimedAct.get(id) ?? [])
+      .sort((a, b) => Number(b.id === 'witr') - Number(a.id === 'witr'))
+      .map((item) => itemView(item, states, day)),
   }))
-  const anyTime = anyTimeItems.map((item) => itemView(item, states))
-  const monthly = monthlyItems.map((item) => ({
-    item: itemView(item, states),
-    progress: {
-      done: monthlyDoneDays(monthEntries, item.id, monthOf(day)),
-      target: item.schedule?.type === 'monthly-goal' ? item.schedule.target : 0,
-    },
-  }))
+  const anyTime = anyTimeItems.map((item) => itemView(item, states, day))
+  const goals = goalItems.map(({ item, period, target }) => {
+    const { from, to } = period === 'week' ? weekRange(day) : monthRange(day)
+    return {
+      item: itemView(item, states, day),
+      period,
+      progress: { done: doneDaysInRange(goalEntries, item.id, from, to), target },
+    }
+  })
   const requiredItems = [
     ...blocks.flatMap(({ items }) => items),
     ...timedActs.flatMap(({ items }) => items),
     ...anyTime,
-    ...monthly.map(({ item }) => item),
+    ...goals.map(({ item }) => item),
   ].filter((item) => !item.optional)
 
   return {
@@ -232,7 +245,7 @@ function placeDayItems(
     timedActs,
     anyTime,
     anyTimeProgress: { done: anyTime.filter(({ done }) => done).length, total: anyTime.length },
-    monthly,
+    goals,
     progress: {
       done: requiredItems.filter(({ done }) => done).length,
       required: requiredItems.length,
@@ -246,10 +259,10 @@ function contains(window: DayPlanWindow | null, now: number): boolean {
 
 export function buildDayPlan(input: DayPlanInput): DayPlan {
   const { now, day, times, nextFajr, definition, entries } = input
-  const monthEntries = input.monthEntries ?? []
+  const goalEntries = input.goalEntries ?? []
   const isFriday = weekdayOf(day) === 5
   const windows = planWindows(times, nextFajr)
-  const placed = placeDayItems(day, definition, entries, monthEntries, windows, isFriday)
+  const placed = placeDayItems(day, definition, entries, goalEntries, windows, isFriday)
   if (!windows) {
     return {
       day,
@@ -285,6 +298,21 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
     openTimedActs,
     unrecorded,
     phase: windows.times.fajr <= now && now < windows.times.maghrib ? 'day' : 'night',
+  }
+}
+
+// Days are compared as text, so '-31' closes every month without working out its length.
+function monthRange(day: DayId): { from: DayId; to: DayId } {
+  return { from: `${monthOf(day)}-01`, to: `${monthOf(day)}-31` }
+}
+
+// The entries every goal needs on `day`: its whole month and its whole week.
+export function goalEntriesRange(day: DayId): { from: DayId; to: DayId } {
+  const week = weekRange(day)
+  const month = monthRange(day)
+  return {
+    from: week.from < month.from ? week.from : month.from,
+    to: week.to > month.to ? week.to : month.to,
   }
 }
 

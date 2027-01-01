@@ -6,7 +6,7 @@ import { Share, View } from 'react-native'
 import { useThemeColors } from '../../theme/tokens'
 import { buildDayPlan } from '../day-plan/logic'
 import { useWirdToday } from '../day-plan/WirdTodayProvider'
-import { lastNDays, monthOf } from '../lib/day'
+import { lastNDays } from '../lib/day'
 import { versionInForce } from '../lib/wird'
 import { formatStreak } from '../more/copy'
 import { logger } from '../observability/logger'
@@ -38,10 +38,9 @@ export function CompletionCelebration() {
 
   const read = useCallback(async () => {
     const days = lastNDays(day, STATS_WINDOW_DAYS)
-    const [versions, entries, monthEntries, rangeEntries, onboarding] = await Promise.all([
+    const [versions, entries, rangeEntries, onboarding] = await Promise.all([
       repository.listVersions(),
       repository.getDayEntries(day),
-      repository.getMonthEntries(monthOf(day)),
       repository.getEntriesInRange(days[0], days[days.length - 1]),
       createOnboardingRepository(database).load(),
     ])
@@ -54,7 +53,6 @@ export function CompletionCelebration() {
       nextFajr: null,
       definition: version.definition,
       entries,
-      monthEntries,
     })
     const streak = currentStreak(rangeCompletion(versions, rangeEntries, days))
     return { day, progress: plan.progress, streak }

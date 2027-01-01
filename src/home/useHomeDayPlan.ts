@@ -2,11 +2,10 @@ import { useSQLiteContext } from 'expo-sqlite'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppState } from 'react-native'
 
-import { buildDayPlan, dailyLines } from '../day-plan/logic'
+import { buildDayPlan, dailyLines, goalEntriesRange } from '../day-plan/logic'
 import type { DayPlan } from '../day-plan/types'
 import { useWirdToday } from '../day-plan/WirdTodayProvider'
 import { useLocationCapability } from '../device/useLocationCapability'
-import { monthOf } from '../lib/day'
 import { versionInForce } from '../lib/wird'
 import { logger } from '../observability/logger'
 import { createPreferencesRepository, PREFERENCE_KEYS } from '../preferences/db'
@@ -99,13 +98,14 @@ export function useHomeDayPlan(persisted: PersistedOnboarding): HomeDayPlan {
     } catch (cause: unknown) {
       logger.error(`Native Home version healing failed for day ${day}`, cause)
     }
-    const [versions, entries, monthEntries] = await Promise.all([
+    const { from, to } = goalEntriesRange(day)
+    const [versions, entries, goalEntries] = await Promise.all([
       repository.listVersions(),
       repository.getDayEntries(day),
-      repository.getMonthEntries(monthOf(day)),
+      repository.getEntriesInRange(from, to),
     ])
     const version = versionInForce(versions, day) ?? persisted.activeWird
-    return { entries, monthEntries, version }
+    return { entries, goalEntries, version }
   }, [day, persisted.activeWird, repository])
   const { data, readSequence, isLoading, hasError, refresh } = useLiveRepositoryQuery(read)
   const readPrayerActionReview = useCallback(async () => {
@@ -161,7 +161,7 @@ export function useHomeDayPlan(persisted: PersistedOnboarding): HomeDayPlan {
     nextFajr,
     definition: version.definition,
     entries: data?.entries ?? [],
-    monthEntries: data?.monthEntries ?? [],
+    goalEntries: data?.goalEntries ?? [],
   })
   const dailyLineContent = dailyLines(day)
   const status: HomeDayPlan['status'] = data
