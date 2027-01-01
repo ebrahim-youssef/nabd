@@ -78,8 +78,9 @@ them. Copy the five OTFs there locally; release build scripts stop when a file i
 or smaller than 1 KB.
 Design weight 600 uses the Bold file because no SemiBold file is licensed.
 
-Line heights leave room for ي in final form, the deepest letter in the Thmanyah fonts. Android cuts
-whatever falls below the last line, so do not go under these values.
+Thmanyah draws some letters deeper than the line, such as ي and ح at the end of a word. React Native
+hides text overflow by default and Android then cuts them, so `src/shell/Text.tsx` sets
+`overflow: visible`. Always use that component, and do not set `overflow-hidden` on a Text.
 
 ## Radius and size
 

@@ -40,6 +40,17 @@ describe('native Thmanyah fonts', () => {
     expect(getByText('نص').props.className).toBe('font-sans')
   })
 
+  it('does not let Android cut deep letters', () => {
+    const { getByTestId } = render(
+      <Text testID="outer">
+        في <Text testID="inner">التالي</Text>
+      </Text>,
+    )
+
+    expect(getByTestId('outer')).toHaveStyle({ overflow: 'visible' })
+    expect(getByTestId('inner').props.style).toBeUndefined()
+  })
+
   it('preserves nested and explicit families', () => {
     const { getByTestId } = render(
       <Text className="font-display" testID="outer">
