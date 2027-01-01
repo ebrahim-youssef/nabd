@@ -1,6 +1,6 @@
-import { compareDayId, weekdayOf } from '../lib/day'
+import { compareDayId } from '../lib/day'
 import { toArabicIndic } from '../lib/format'
-import { isScheduledOn, latestStateByItem, versionInForce } from '../lib/wird'
+import { isPlannedOn, isScheduledOn, latestStateByItem, versionInForce } from '../lib/wird'
 import type { AreaStat, DayCompletion, ItemStat, RangeSummary } from './types'
 import type { DayId, WirdEntry, WirdItem, WirdVersion } from '../wird/types'
 
@@ -195,7 +195,7 @@ function itemSeries(
     const done = doneByDay.get(day) ?? false
     sequence.push(done)
     lastActiveDay = day
-    if (item.targetDays?.includes(weekdayOf(day))) {
+    if (isPlannedOn(item, day)) {
       attainmentWindow += 1
       if (done) attainmentDone += 1
     }
@@ -228,9 +228,10 @@ export function itemStat(
     currentStreak: trailingRun(sequence, true),
     longestStreak: longestRun(sequence, true),
     currentMissStreak: item.optional ? 0 : trailingRun(sequence, false),
-    attainment: item.targetDays
-      ? { done: series.attainmentDone, window: series.attainmentWindow }
-      : null,
+    attainment:
+      item.targetDays || item.alternateFrom
+        ? { done: series.attainmentDone, window: series.attainmentWindow }
+        : null,
   }
 }
 
