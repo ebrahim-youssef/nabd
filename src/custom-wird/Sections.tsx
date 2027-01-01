@@ -124,11 +124,12 @@ function AdhkarSection({ choices, onChange, targetText }: SectionProps) {
           value={targetText === null ? choices.counterTarget : OTHER_TARGET}
         />
         {targetText === null ? null : (
-          <View>
+          <View className="gap-1">
+            <Text className="font-sans text-meta text-mute">{COPY.adhkar.otherTargetLabel}</Text>
             <TextInput
               accessibilityLabel={COPY.adhkar.otherTargetLabel}
               autoFocus={targetText === ''}
-              className={`min-h-[48px] rounded-control border-2 bg-surface px-3.5 text-row-label text-ink ${
+              className={`min-h-[54px] rounded-control border-2 bg-surface px-3.5 text-row-label text-ink ${
                 typedTarget === null ? 'border-line' : 'border-accent'
               }`}
               cursorColor={theme.accent}
@@ -141,7 +142,6 @@ function AdhkarSection({ choices, onChange, targetText }: SectionProps) {
               textAlign="right"
               value={toArabicIndic(targetText)}
             />
-            <Text className="font-sans text-meta text-mute">{COPY.adhkar.otherTargetLabel}</Text>
           </View>
         )}
       </Question>

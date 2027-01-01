@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 
 import { BOTTOM_NAV_CLEARANCE } from '../shell/BottomNav'
 import { Toast } from './Toast'
 
 export const TOAST_DURATION_MS = 5_000
 
-// Room for the button a screen keeps above the navigation bar.
-const FOOTER_CLEARANCE_DP = 72
+// Room for the button a screen keeps above the navigation bar. Its label grows with the font size.
+const FOOTER_PADDING_DP = 48
+const FOOTER_LABEL_HEIGHT_DP = 24
 
 type ToastMessage = { message: string; onUndo?: () => void; isAboveFooter?: boolean }
 type ToastContextValue = { show: (toast: ToastMessage) => void }
@@ -16,6 +17,8 @@ const ToastContext = createContext<ToastContextValue | null>(null)
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastMessage | null>(null)
+  const { fontScale } = useWindowDimensions()
+  const footerClearanceDp = FOOTER_PADDING_DP + FOOTER_LABEL_HEIGHT_DP * fontScale
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const hide = useCallback(() => {
@@ -50,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             className="absolute inset-x-4 z-50"
             pointerEvents="box-none"
             style={{
-              bottom: BOTTOM_NAV_CLEARANCE + (toast.isAboveFooter ? FOOTER_CLEARANCE_DP : 0),
+              bottom: BOTTOM_NAV_CLEARANCE + (toast.isAboveFooter ? footerClearanceDp : 0),
             }}
           >
             <Toast
