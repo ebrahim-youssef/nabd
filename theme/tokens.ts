@@ -110,6 +110,7 @@ export const TYPE_SCALE = {
   caption: { size: '12px', lineHeight: '19px' },
   chip: { size: '11px', lineHeight: '18px' },
   'daily-line': { size: '13.5px', lineHeight: '21.6px' },
+  reading: { size: '19px', lineHeight: '34px' },
 } as const
 
 export const SHADOWS = {

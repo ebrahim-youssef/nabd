@@ -20,6 +20,7 @@ module.exports = {
     caption: ['12px', { lineHeight: '19px' }],
     chip: ['11px', { lineHeight: '18px' }],
     'daily-line': ['13.5px', { lineHeight: '21.6px' }],
+    reading: ['19px', { lineHeight: '34px' }],
   },
   borderRadius: {
     control: 10,
