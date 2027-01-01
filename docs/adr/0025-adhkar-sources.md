@@ -9,6 +9,7 @@ Status: accepted, 2027-01-01
 - A virtue is shown only with a source. Where no source was found, the app shows the text alone.
 - A weak grade is shown as weak.
 - Morning and evening lists run by strength of source: Quran, then Bukhari and Muslim, then other sourced items, then weak ones, then those without a source. After-prayer and sleep lists keep a fixed order, because their sequence matters.
+- One note in the book's file lacks its volume (note 96, Muslim page 2075, number 2702). The app writes volume 4, as the book itself does for the same page and number in note 253.
 - The app does not state an intention for a dhikr unless a named book gives it. None was found yet.
 
 ## Consequences

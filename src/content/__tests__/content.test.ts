@@ -27,6 +27,7 @@ describe('canonical Arabic content', () => {
       }
       if (item.virtue) expect(item.source?.trim()).toBeTruthy()
       expect(item.source ?? '').not.toContain('غير موثق')
+      expect(item.source ?? '').not.toMatch(/(^|[^\d\s])\s*\/|\/\s*[^\d\s]/)
     }
   })
   it('exports the four shared shell navigation labels in order', () => {
