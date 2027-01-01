@@ -161,13 +161,14 @@ function longestRun(sequence: boolean[], value: boolean): number {
   return best
 }
 
-function itemDueOn(versions: WirdVersion[], item: WirdItem, day: DayId): boolean {
+// The item as the plan of that day had it, or null when it was not due.
+function itemDueOn(versions: WirdVersion[], item: WirdItem, day: DayId): WirdItem | null {
   const inVersion = versionInForce(versions, day)?.definition.items.find(
     (candidate) => candidate.id === item.id,
   )
-  if (!inVersion || !isScheduledOn(inVersion, day)) return false
-  if (!item.optional && inVersion.optional) return false
-  return true
+  if (!inVersion || !isScheduledOn(inVersion, day)) return null
+  if (!item.optional && inVersion.optional) return null
+  return inVersion
 }
 
 type ItemSeries = {
@@ -191,11 +192,12 @@ function itemSeries(
   let attainmentWindow = 0
   for (const day of days) {
     if (compareDayId(day, today) > 0) break
-    if (!itemDueOn(versions, item, day)) continue
+    const dueItem = itemDueOn(versions, item, day)
+    if (!dueItem) continue
     const done = doneByDay.get(day) ?? false
     sequence.push(done)
     lastActiveDay = day
-    if (isPlannedOn(item, day)) {
+    if (isPlannedOn(dueItem, day)) {
       attainmentWindow += 1
       if (done) attainmentDone += 1
     }
