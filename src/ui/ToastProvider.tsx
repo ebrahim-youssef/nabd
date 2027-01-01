@@ -7,7 +7,10 @@ import { Toast } from './Toast'
 
 export const TOAST_DURATION_MS = 5_000
 
-type ToastMessage = { message: string; onUndo?: () => void }
+// Room for the button a screen keeps above the navigation bar.
+const FOOTER_CLEARANCE_DP = 72
+
+type ToastMessage = { message: string; onUndo?: () => void; isAboveFooter?: boolean }
 type ToastContextValue = { show: (toast: ToastMessage) => void }
 const ToastContext = createContext<ToastContextValue | null>(null)
 
@@ -46,7 +49,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <View
             className="absolute inset-x-4 z-50"
             pointerEvents="box-none"
-            style={{ bottom: BOTTOM_NAV_CLEARANCE }}
+            style={{
+              bottom: BOTTOM_NAV_CLEARANCE + (toast.isAboveFooter ? FOOTER_CLEARANCE_DP : 0),
+            }}
           >
             <Toast
               message={toast.message}

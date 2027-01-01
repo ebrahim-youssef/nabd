@@ -99,6 +99,8 @@ describe('custom wird questions', () => {
     fireEvent.changeText(input, '١٠٠٠')
     expect(screen.getByRole('button', { name: COPY.next })).toBeEnabled()
     expect(lastDraft().choices.counterTarget).toBe(1000)
+    fireEvent.changeText(input, '1500')
+    expect(input.props.value).toBe('١٥٠٠')
   })
 
   it('drops the witr count when the night prayer is turned off', async () => {
@@ -168,7 +170,9 @@ describe('custom wird questions', () => {
     mockRepository.confirm.mockResolvedValue({ ok: false, error: 'confirm_failed' })
     await openWith(REVIEW_STEP)
     press(COPY.confirm)
-    await waitFor(() => expect(mockShow).toHaveBeenCalledWith({ message: COPY.saveFailed }))
+    await waitFor(() =>
+      expect(mockShow).toHaveBeenCalledWith({ message: COPY.saveFailed, isAboveFooter: true }),
+    )
     expect(mockReplace).not.toHaveBeenCalled()
   })
 

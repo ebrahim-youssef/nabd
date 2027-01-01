@@ -135,7 +135,7 @@ export function CustomWirdRoute() {
     isConfirming.current = false
     setIsSaving(false)
     if (!result.ok) {
-      toast.show({ message: COPY.saveFailed })
+      toast.show({ message: COPY.saveFailed, isAboveFooter: true })
       return
     }
     refreshLiveRepositoryQueries()
@@ -146,7 +146,7 @@ export function CustomWirdRoute() {
 
   function startOver(previous: Form) {
     update(openForm(0, SMALLEST_WIRD))
-    toast.show({ message: COPY.startedOver, onUndo: () => update(previous) })
+    toast.show({ message: COPY.startedOver, isAboveFooter: true, onUndo: () => update(previous) })
   }
 
   if (!form) {

@@ -139,7 +139,7 @@ function AdhkarSection({ choices, onChange, targetText }: SectionProps) {
                 onChange(counterTarget === null ? {} : { counterTarget }, text)
               }}
               textAlign="right"
-              value={targetText}
+              value={toArabicIndic(targetText)}
             />
             <Text className="font-sans text-meta text-mute">{COPY.adhkar.otherTargetLabel}</Text>
           </View>
