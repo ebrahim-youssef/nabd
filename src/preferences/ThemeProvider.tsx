@@ -78,7 +78,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     : preference === 'adaptive'
       ? 'system'
       : preference
-  const palette = resolved ? PALETTES[resolved.stage] : colorScheme === 'dark' ? DARK : LIGHT
+  const shownScheme = scheme === 'system' ? colorScheme : scheme
+  const palette = resolved ? PALETTES[resolved.stage] : shownScheme === 'dark' ? DARK : LIGHT
 
   useEffect(() => {
     if (!ready || appliedScheme.current === scheme) return

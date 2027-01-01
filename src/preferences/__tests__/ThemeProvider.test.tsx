@@ -88,6 +88,18 @@ describe('ThemeProvider', () => {
     expect(mockStatusBar).toHaveBeenLastCalledWith(icons)
   })
 
+  it('shows a saved dark theme on the first frame when the phone is light', async () => {
+    mockRead.mockResolvedValue('dark')
+    render(
+      <ThemeProvider>
+        <Child />
+      </ThemeProvider>,
+    )
+    await settle()
+    expect(mockStatusBar.mock.calls[0]).toEqual(['light'])
+    expect(observedColors).toBe(DARK)
+  })
+
   it('waits for the read, then renders its value', async () => {
     let resolve!: (value: string) => void
     mockRead.mockReturnValue(
