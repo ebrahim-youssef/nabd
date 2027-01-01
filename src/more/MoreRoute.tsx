@@ -1,6 +1,6 @@
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
-import { BarChart3, BookHeart, Clock, History, Settings } from 'lucide-react-native'
+import { BarChart3, Clock, History, Settings } from 'lucide-react-native'
 import { View } from 'react-native'
 
 import { WIRD_LEVELS } from '../content/levels'
@@ -60,18 +60,6 @@ export function MoreRoute() {
               icon={History}
               onPress={() => router.push('/qada')}
               testID="more-row-qada"
-            />
-          </ListGroup>
-        </View>
-        <View className="gap-2">
-          <SectionHeader title={MORE_COPY.library} />
-          <ListGroup>
-            <ListRow
-              label={MORE_COPY.intentions}
-              description={MORE_COPY.intentionsDescription}
-              icon={BookHeart}
-              onPress={() => router.push('/niyyat')}
-              testID="more-row-niyyat"
             />
           </ListGroup>
         </View>
