@@ -7,6 +7,9 @@ import { buildDayPlan } from '../../day-plan/logic'
 import type { DayPlan } from '../../day-plan/types'
 import type { DayPrayerTimes } from '../../prayer-times/logic'
 import type { DayId } from '../../wird/types'
+import { SMALLEST_WIRD } from '../../custom-wird/logic'
+import { buildCustomWird } from '../../wird/customWird'
+import { TODAY_COPY } from '../copy'
 import { TodayRoute } from '../TodayRoute'
 import { useTodayDayPlan } from '../useTodayDayPlan'
 import { useToggleItem } from '../../wird/useToggleItem'
@@ -68,6 +71,25 @@ describe('TodayRoute', () => {
     }
     expect(screen.getAllByText('قيام الليل').length).toBeGreaterThan(0)
     expect(screen.getByText('صيام ثلاثة أيام من الشهر')).toBeTruthy()
+  })
+
+  it('puts weekly goals on their own card and marks a fasting day in the plan', () => {
+    const wird = buildCustomWird({
+      ...SMALLEST_WIRD,
+      charity: 'week',
+      fasting: 'alternate',
+      fastingAnchorDay: DAY,
+    })
+    showDay(DAY, 'version-1', wird, NOW)
+    const plannedDay = render(<TodayRoute day={DAY} />)
+    expect(screen.getByText(TODAY_COPY.goals.week)).toBeTruthy()
+    expect(screen.queryByText(TODAY_COPY.goals.month)).toBeNull()
+    expect(screen.getByText(new RegExp(TODAY_COPY.plannedToday))).toBeTruthy()
+    plannedDay.unmount()
+
+    showDay(TODAY, 'version-1', wird, NOW)
+    render(<TodayRoute day={TODAY} />)
+    expect(screen.queryByText(new RegExp(TODAY_COPY.plannedToday))).toBeNull()
   })
 
   it('shows the header without blocks or progress while loading', () => {
@@ -257,7 +279,7 @@ describe('TodayRoute', () => {
       ...plan.blocks.flatMap(({ items }) => items),
       ...plan.timedActs.flatMap(({ items }) => items),
       ...plan.anyTime,
-      ...plan.monthly.map(({ item }) => item),
+      ...plan.goals.map(({ item }) => item),
     ]
     expect(plan.progress.required).toBe(scheduledItems.filter(({ optional }) => !optional).length)
     expect(
@@ -283,7 +305,7 @@ describe('TodayRoute', () => {
       ...plan.blocks.flatMap(({ items }) => items),
       ...plan.timedActs.flatMap(({ items }) => items),
       ...plan.anyTime,
-      ...plan.monthly.map(({ item }) => item),
+      ...plan.goals.map(({ item }) => item),
     ].map(({ id }) => id)
     expect(expectedIds).toHaveLength(screen.getAllByRole('checkbox').length)
     for (const id of expectedIds) expect(screen.getByTestId(`today-row-${id}`)).toBeTruthy()

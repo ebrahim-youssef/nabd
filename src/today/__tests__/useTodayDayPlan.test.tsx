@@ -29,17 +29,17 @@ const mockData = {
     },
   ] as WirdVersion[],
   entries: [],
-  monthEntries: [],
+  goalEntries: [],
 }
 const mockRefresh = jest.fn()
 const mockListVersions = jest.fn<Promise<WirdVersion[]>, []>(async () => mockData.versions)
 const mockGetDayEntries = jest.fn<Promise<never[]>, [string]>(async () => [])
-const mockGetMonthEntries = jest.fn<Promise<never[]>, [string]>(async () => [])
+const mockGetMonthEntries = jest.fn<Promise<never[]>, [string, string]>(async () => [])
 const mockRepository = {
   healVersionFromLevels: jest.fn(),
   listVersions: mockListVersions,
   getDayEntries: mockGetDayEntries,
-  getMonthEntries: mockGetMonthEntries,
+  getEntriesInRange: mockGetMonthEntries,
 }
 let mockRead: (() => Promise<unknown>) | undefined
 const mockQueryState: {

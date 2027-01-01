@@ -1,11 +1,11 @@
 import { useSQLiteContext } from 'expo-sqlite'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { buildDayPlan } from '../day-plan/logic'
+import { buildDayPlan, goalEntriesRange } from '../day-plan/logic'
 import type { DayPlan } from '../day-plan/types'
 import { useWirdToday } from '../day-plan/WirdTodayProvider'
 import { useLocationCapability } from '../device/useLocationCapability'
-import { compareDayId, monthOf, nextDay } from '../lib/day'
+import { compareDayId, nextDay } from '../lib/day'
 import { versionInForce } from '../lib/wird'
 import { logger } from '../observability/logger'
 import { PREFERENCE_KEYS, createPreferencesRepository } from '../preferences/db'
@@ -65,12 +65,13 @@ export function useTodayDayPlan(day: DayId): TodayDayPlan {
     } catch (cause: unknown) {
       logger.error(`Native Today version healing failed for day ${currentDay}`, cause)
     }
-    const [versions, entries, monthEntries] = await Promise.all([
+    const { from, to } = goalEntriesRange(day)
+    const [versions, entries, goalEntries] = await Promise.all([
       repository.listVersions(),
       repository.getDayEntries(day),
-      repository.getMonthEntries(monthOf(day)),
+      repository.getEntriesInRange(from, to),
     ])
-    return { versions, entries, monthEntries }
+    return { versions, entries, goalEntries }
   }, [currentDay, day, repository])
   const { data, readSequence, isLoading, hasError, refresh } = useLiveRepositoryQuery(read)
   const date = dateForDay(day)
@@ -104,7 +105,7 @@ export function useTodayDayPlan(day: DayId): TodayDayPlan {
     nextFajr,
     definition: version?.definition ?? EMPTY_DEFINITION,
     entries: data?.entries ?? [],
-    monthEntries: data?.monthEntries ?? [],
+    goalEntries: data?.goalEntries ?? [],
   })
 
   return {

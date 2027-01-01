@@ -62,7 +62,11 @@ export function TodayRoute({ day }: { day: DayId }) {
           muteDone={false}
           onToggle={getOnToggle(item)}
           optional={item.optional}
-          sub={item.minimum}
+          sub={
+            [item.minimum, item.plannedToday ? TODAY_COPY.plannedToday : undefined]
+              .filter(Boolean)
+              .join(' · ') || undefined
+          }
           testID={`today-row-${item.id}`}
         />
       </View>
@@ -126,24 +130,32 @@ export function TodayRoute({ day }: { day: DayId }) {
                 <BlockCard title={TODAY_COPY.anyTime}>{renderRows(plan.anyTime)}</BlockCard>
               ) : null}
 
-              {plan.monthly.length > 0 ? (
-                <BlockCard title={TODAY_COPY.monthly}>
-                  {plan.monthly.map(({ item, progress }, index) => (
-                    <View key={item.id}>
-                      <ChecklistRow
-                        done={optimisticItems?.get(`${day}:${item.id}`)?.done ?? item.done}
-                        first={index === 0}
-                        label={item.label}
-                        muteDone={false}
-                        onToggle={getOnToggle(item)}
-                        optional={item.optional}
-                        sub={`${toArabicIndic(progress.done)} من ${toArabicIndic(progress.target)}`}
-                        testID={`today-row-${item.id}`}
-                      />
-                    </View>
-                  ))}
-                </BlockCard>
-              ) : null}
+              {(['week', 'month'] as const).map((period) => {
+                const goals = plan.goals.filter((goal) => goal.period === period)
+                return goals.length > 0 ? (
+                  <BlockCard key={period} title={TODAY_COPY.goals[period]}>
+                    {goals.map(({ item, progress }, index) => (
+                      <View key={item.id}>
+                        <ChecklistRow
+                          done={optimisticItems?.get(`${day}:${item.id}`)?.done ?? item.done}
+                          first={index === 0}
+                          label={item.label}
+                          muteDone={false}
+                          onToggle={getOnToggle(item)}
+                          optional={item.optional}
+                          sub={[
+                            `${toArabicIndic(progress.done)} من ${toArabicIndic(progress.target)}`,
+                            item.plannedToday ? TODAY_COPY.plannedToday : undefined,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                          testID={`today-row-${item.id}`}
+                        />
+                      </View>
+                    ))}
+                  </BlockCard>
+                ) : null
+              })}
             </View>
           ) : today.status === 'failed' ? (
             <View className="gap-3 px-6 py-4">
