@@ -19,6 +19,7 @@ jest.mock('../../day-plan/WirdTodayProvider', () => ({ useWirdToday: () => '2026
 jest.mock('../../device/useLocationCapability', () => ({
   useLocationCapability: () => ({ coordinates: null, runAction: jest.fn() }),
 }))
+jest.mock('../../tour/TourEntry', () => ({ TourEntry: () => null }))
 jest.mock('nativewind', () => ({ useColorScheme: () => ({ colorScheme: 'light' }) }))
 
 const mockedUseSQLiteContext = useSQLiteContext as jest.MockedFunction<typeof useSQLiteContext>
