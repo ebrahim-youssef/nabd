@@ -37,7 +37,9 @@ export function parseCounterTarget(text: string): number | null {
   return value >= MIN_FREE_COUNTER_TARGET && value <= MAX_COUNTER_TARGET ? value : null
 }
 
-export function parseCustomWirdAnswers(value: unknown): CustomWirdAnswers | null {
+export type CustomWirdChoices = Omit<CustomWirdAnswers, 'fastingAnchorDay'>
+
+export function parseCustomWirdChoices(value: unknown): CustomWirdChoices | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const input = value as Record<string, unknown>
   for (const [key, allowed] of Object.entries(ANSWER_CHOICES)) {
@@ -55,12 +57,6 @@ export function parseCustomWirdAnswers(value: unknown): CustomWirdAnswers | null
   )
     return null
   if (input.night === 'none' && input.witrRakahs !== null) return null
-  if (
-    input.fasting === 'alternate'
-      ? !(typeof input.fastingAnchorDay === 'string' && isDayId(input.fastingAnchorDay))
-      : input.fastingAnchorDay !== null
-  )
-    return null
   const {
     congregation,
     sunnah,
@@ -71,7 +67,6 @@ export function parseCustomWirdAnswers(value: unknown): CustomWirdAnswers | null
     night,
     witrRakahs,
     fasting,
-    fastingAnchorDay,
     charity,
     repentance,
     familyTies,
@@ -86,9 +81,22 @@ export function parseCustomWirdAnswers(value: unknown): CustomWirdAnswers | null
     night,
     witrRakahs,
     fasting,
-    fastingAnchorDay,
     charity,
     repentance,
     familyTies,
-  } as CustomWirdAnswers
+  } as CustomWirdChoices
+}
+
+export function parseCustomWirdAnswers(value: unknown): CustomWirdAnswers | null {
+  const choices = parseCustomWirdChoices(value)
+  if (!choices) return null
+  const input = value as Record<string, unknown>
+  const anchor = input.fastingAnchorDay
+  if (
+    choices.fasting === 'alternate'
+      ? !(typeof anchor === 'string' && isDayId(anchor))
+      : anchor !== null
+  )
+    return null
+  return { ...choices, fastingAnchorDay: anchor } as CustomWirdAnswers
 }

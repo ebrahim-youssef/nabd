@@ -1,4 +1,8 @@
-import { parseCounterTarget, parseCustomWirdAnswers } from '../customWirdAnswers'
+import {
+  parseCounterTarget,
+  parseCustomWirdAnswers,
+  parseCustomWirdChoices,
+} from '../customWirdAnswers'
 import type { CustomWirdAnswers } from '../types'
 
 const answers: CustomWirdAnswers = {
@@ -45,5 +49,18 @@ describe('custom answers', () => {
 
   it.each([null, undefined, [], 'answers'])('rejects %j as answers', (value) => {
     expect(parseCustomWirdAnswers(value)).toBeNull()
+  })
+})
+
+describe('custom choices', () => {
+  const { fastingAnchorDay: _anchor, ...choices } = answers
+
+  it('accepts valid choices and drops extra fields', () => {
+    expect(parseCustomWirdChoices({ ...choices, extra: 1 })).toEqual(choices)
+  })
+
+  it('rejects a missing field', () => {
+    const { sunnah: _sunnah, ...missing } = choices
+    expect(parseCustomWirdChoices(missing)).toBeNull()
   })
 })

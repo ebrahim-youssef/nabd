@@ -34,7 +34,7 @@ export type CustomWirdAnswers = {
 
 export type WirdSource =
   | { kind: 'preset'; levelId: LevelId }
-  | { kind: 'custom'; schemaVersion: 1; answers: CustomWirdAnswers }
+  | { kind: 'custom'; schemaVersion: number; answers: unknown }
 
 // A checkbox item is done or not; a counter item (e.g. a dhikr repeated 33×) completes when
 // its target is reached. Counters connect to the checklist in NBD-9.

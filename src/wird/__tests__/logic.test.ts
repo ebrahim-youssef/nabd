@@ -1,7 +1,9 @@
+import { buildCustomWird } from '../customWird'
+import type { CustomWirdAnswers } from '../types'
 import type { WirdDefinition, WirdVersion } from '../types'
 import { WIRD_LEVELS } from '../../content/levels'
 
-import { levelMatching, parseDefinition, planVersionHealing } from '../logic'
+import { doneDaysInRange, levelMatching, parseDefinition, planVersionHealing } from '../logic'
 
 const TODAY = '2026-10-18'
 
@@ -103,5 +105,81 @@ describe('definition identity', () => {
         JSON.stringify({ ...definition, source: { kind: 'preset', levelId: 'unknown' } }),
       ),
     ).toEqual(definition)
+  })
+})
+
+describe('doneDaysInRange', () => {
+  it('includes both ends and excludes surrounding days', () => {
+    const entries = ['2026-12-25', '2026-12-26', '2027-01-01', '2027-01-02'].map((day, at) => ({
+      id: day,
+      day,
+      at,
+      done: true,
+      itemId: 'a',
+      versionId: 'v',
+    }))
+    expect(doneDaysInRange(entries, 'a', '2026-12-26', '2027-01-01')).toBe(2)
+  })
+})
+
+describe('new definition fields', () => {
+  it('validates weekly goals, completion and alternate dates', () => {
+    const definition = WIRD_LEVELS[0].wird
+    const parse = (extra: object) =>
+      parseDefinition(
+        JSON.stringify({ ...definition, items: [{ ...definition.items[0], ...extra }] }),
+      )
+    expect(
+      parse({
+        schedule: { type: 'weekly-goal', target: 1 },
+        completion: 'any',
+        alternateFrom: '2026-12-31',
+      }),
+    ).not.toBeNull()
+    expect(parse({ schedule: { type: 'weekly-goal', target: 0 } })).toBeNull()
+    expect(parse({ completion: 'all' })).toBeNull()
+    expect(parse({ alternateFrom: '2026-02-30' })).toBeNull()
+  })
+  it('keeps unsupported custom identities and does not heal them', () => {
+    for (const source of [
+      { kind: 'custom', schemaVersion: 1, answers: {} },
+      { kind: 'custom', schemaVersion: 2, answers: {} },
+    ] as const) {
+      const definition = { ...WIRD_LEVELS[1].wird, source }
+      expect(parseDefinition(JSON.stringify(definition))?.source).toEqual(source)
+      expect(planVersionHealing(version(definition), WIRD_LEVELS, TODAY)).toBeNull()
+    }
+  })
+})
+
+describe('custom healing', () => {
+  it('rebuilds an outdated definition from valid answers', () => {
+    const answers: CustomWirdAnswers = {
+      congregation: false,
+      sunnah: 'none',
+      adhkarRule: 'all',
+      counterTarget: 50,
+      quran: 'page',
+      duha: 0,
+      night: 'none',
+      witrRakahs: null,
+      fasting: 'none',
+      charity: 'none',
+      repentance: false,
+      familyTies: 'none',
+      fastingAnchorDay: null,
+    }
+    const definition = buildCustomWird(answers)
+    expect(planVersionHealing(version(definition), WIRD_LEVELS, TODAY)).toBeNull()
+    const old = {
+      ...definition,
+      items: definition.items.map((item, index) =>
+        index === 0 ? { ...item, label: 'old' } : item,
+      ),
+    }
+    expect(planVersionHealing(version(old), WIRD_LEVELS, TODAY)).toEqual({
+      definition,
+      effectiveFrom: '2026-10-19',
+    })
   })
 })
