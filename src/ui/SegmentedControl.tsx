@@ -21,7 +21,7 @@ export function SegmentedControl<T extends string>({
   return (
     <View
       accessibilityLabel={accessibilityLabel}
-      className="flex-row flex-wrap rounded-[12px] bg-track p-1"
+      className="flex-row flex-wrap gap-y-1.5 rounded-[12px] bg-track p-1"
     >
       {options.map((option) => {
         const selected = option.value === value
