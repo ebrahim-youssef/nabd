@@ -44,7 +44,6 @@ export function levelMatching<L extends { wird: WirdDefinition }>(
   definition: WirdDefinition,
   levels: L[],
 ): L | null {
-  if (definition.source?.kind === 'custom') return null
   if (definition.source?.kind === 'preset') {
     const levelId = definition.source.levelId
     return (
@@ -53,6 +52,8 @@ export function levelMatching<L extends { wird: WirdDefinition }>(
       ) ?? null
     )
   }
+  // Only a definition from before sources existed is matched by its target.
+  if (definition.source) return null
   const target = definition.items.find((item) => item.kind === 'counter')?.target
   if (target === undefined) return null
   return (

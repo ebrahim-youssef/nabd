@@ -91,6 +91,14 @@ describe('definition identity', () => {
     expect(planVersionHealing(version(definition), WIRD_LEVELS, TODAY)).toBeNull()
   })
 
+  it('leaves a definition with an unknown source alone', () => {
+    const definition = {
+      ...WIRD_LEVELS[1].wird,
+      source: { kind: 'later-version' },
+    } as unknown as WirdDefinition
+    expect(planVersionHealing(version(definition), WIRD_LEVELS, TODAY)).toBeNull()
+  })
+
   it('heals an old definition once', () => {
     const { source: _source, ...definition } = WIRD_LEVELS[0].wird
     const plan = planVersionHealing(version(definition), WIRD_LEVELS, TODAY)
