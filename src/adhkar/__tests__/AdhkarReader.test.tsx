@@ -255,5 +255,5 @@ it('hides the next heading on the last dhikr', async () => {
 it('writes source numbers in Arabic digits', async () => {
   const item = { ...CATEGORY.items[1], source: 'مسلم، 4/2071' }
   await render(<AdhkarReader category={{ ...CATEGORY, items: [item] }} />)
-  expect(screen.getByText('مسلم، ٤/٢٠٧١')).toBeTruthy()
+  expect(screen.getByText('مسلم، ٤/\u200F٢٠٧١')).toBeTruthy()
 })

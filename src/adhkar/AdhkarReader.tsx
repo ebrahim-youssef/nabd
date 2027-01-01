@@ -4,7 +4,7 @@ import { Pressable, Vibration, View, type ScrollViewInstance } from 'react-nativ
 
 import type { AdhkarCategory, Dhikr } from '../content/adhkar'
 import { useWirdToday } from '../day-plan/WirdTodayProvider'
-import { toArabicIndic } from '../lib/format'
+import { formatHadithSource, toArabicIndic } from '../lib/format'
 import { shellCopy } from '../shell/copy'
 import { PageHeader } from '../shell/PageHeader'
 import { ScreenContainer } from '../shell/ScreenContainer'
@@ -307,7 +307,7 @@ function DhikrContent({ item, isCurrent = false }: { item: Dhikr; isCurrent?: bo
       ) : null}
       {item.source ? (
         <View className="gap-1">
-          <Text className="text-meta text-start text-mute">{toArabicIndic(item.source)}</Text>
+          <Text className="text-meta text-start text-mute">{formatHadithSource(item.source)}</Text>
           {item.grade ? (
             <Text className="font-sans-bold text-meta text-start text-mute">
               {COPY.hadithGrade(item.grade)}
