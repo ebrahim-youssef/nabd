@@ -20,4 +20,10 @@ describe('Hisn search', () => {
     expect(searchHisn(title)[0].chapter.number).toBe(HISN_CHAPTERS[0].number)
     expect(searchHisn(normalizeForSearch(title))[0].chapter.number).toBe(HISN_CHAPTERS[0].number)
   })
+
+  it('opens a chapter at its top when only its introduction matches', () => {
+    const chapter = HISN_CHAPTERS.find((item) => item.intro)!
+    const match = searchHisn(chapter.intro!.text).find((item) => item.chapter === chapter)
+    expect(match).toEqual({ chapter })
+  })
 })

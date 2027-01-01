@@ -6,6 +6,7 @@ export type HisnSearchResult = { chapter: HisnChapter; entry?: HisnEntry }
 type IndexedChapter = {
   chapter: HisnChapter
   title: string
+  intro: string
   entries: { entry: HisnEntry; text: string }[]
 }
 
@@ -35,6 +36,7 @@ export function searchHisn(query: string): HisnSearchResult[] {
   index ??= HISN_CHAPTERS.map((chapter) => ({
     chapter,
     title: normalizeForSearch(chapter.title),
+    intro: normalizeForSearch(chapter.intro?.text ?? ''),
     entries: chapter.entries.map((entry) => ({ entry, text: normalizeForSearch(entry.text) })),
   }))
   const words = normalized.split(' ')
@@ -46,6 +48,8 @@ export function searchHisn(query: string): HisnSearchResult[] {
     } else {
       const match = item.entries.find(({ text }) => words.every((word) => text.includes(word)))
       if (match) ranks[3].push({ chapter: item.chapter, entry: match.entry })
+      else if (words.every((word) => item.intro.includes(word)))
+        ranks[3].push({ chapter: item.chapter })
     }
   }
   return ranks.flat()
