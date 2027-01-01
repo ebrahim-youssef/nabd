@@ -16,5 +16,6 @@ export type Question = {
 
 // The user's chosen option per question id. Complete when every question has an answer.
 export type Answers = Record<string, string>
+export type SkippedOnboarding = { kind: 'skipped' }
 
 export type { LevelId }
