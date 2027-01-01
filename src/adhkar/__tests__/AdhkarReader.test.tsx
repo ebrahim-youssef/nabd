@@ -231,3 +231,29 @@ it('ignores extra fast taps right after finishing a dhikr', async () => {
   clock.mockRestore()
   vibrate.mockRestore()
 })
+
+it('stops a burst of taps at the target even before the screen redraws', async () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(1_000)
+  const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {})
+  await render(<AdhkarReader category={CATEGORY} />)
+  const counter = screen.getByLabelText(COPY.readerCountLabel)
+  fireEvent.press(counter)
+  fireEvent.press(counter)
+  fireEvent.press(counter)
+  expect(mockFlow.tap).toHaveBeenCalledTimes(2)
+  expect(vibrate).toHaveBeenCalledTimes(1)
+  clock.mockRestore()
+  vibrate.mockRestore()
+})
+
+it('hides the next heading on the last dhikr', async () => {
+  mockFlow.state = { index: 2, count: 0, finished: false }
+  await render(<AdhkarReader category={CATEGORY} />)
+  expect(screen.queryByText(COPY.readerNext)).toBeNull()
+})
+
+it('writes source numbers in Arabic digits', async () => {
+  const item = { ...CATEGORY.items[1], source: 'مسلم، 4/2071' }
+  await render(<AdhkarReader category={{ ...CATEGORY, items: [item] }} />)
+  expect(screen.getByText('مسلم، ٤/٢٠٧١')).toBeTruthy()
+})

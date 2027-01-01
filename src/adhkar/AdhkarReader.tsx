@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Pressable, Vibration, View, type ScrollViewInstance } from 'react-native'
 
 import type { AdhkarCategory, Dhikr } from '../content/adhkar'
@@ -96,12 +96,18 @@ function Reader({ category, progress }: { category: AdhkarCategory; progress: Re
   const [expanded, setExpanded] = useState(false)
   const scrollRef = useRef<ScrollViewInstance>(null)
   const pausedUntil = useRef(0)
+  const tappedCount = useRef(0)
   const index = progress.index
   const item = category.items[index]
   const count = progress.counts[index] ?? 0
   const target = progress.targets[index] ?? item?.repeat ?? 1
   const isSaidOnce = target === 1
+  const upcoming = category.items.slice(index + 1, index + 1 + PREVIEW_COUNT)
   const countLabel = isSaidOnce ? COPY.readerSaidOnceLabel : COPY.readerCountLabel
+
+  useLayoutEffect(() => {
+    tappedCount.current = count
+  }, [category.id, item?.id, count])
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false })
@@ -110,7 +116,9 @@ function Reader({ category, progress }: { category: AdhkarCategory; progress: Re
   function increment() {
     if (!item || count >= target || progress.loading || Date.now() < pausedUntil.current) return
     progress.onCount()
-    if (count + 1 === target) {
+    // Several taps can arrive before the next render, so `count` alone may miss the last one.
+    tappedCount.current += 1
+    if (tappedCount.current === target) {
       // Fast counting often adds a tap or two, which must not count a dhikr not read yet.
       pausedUntil.current = Date.now() + NEXT_DHIKR_PAUSE_MS
       Vibration.vibrate(VIBRATION_DURATION_MS)
@@ -219,19 +227,21 @@ function Reader({ category, progress }: { category: AdhkarCategory; progress: Re
             {progress.error}
           </Text>
         ) : null}
-        <View className="gap-2">
-          <Text className="font-sans-bold text-body text-ink">{COPY.readerNext}</Text>
-          {category.items.slice(index + 1, index + 1 + PREVIEW_COUNT).map((next, offset) => (
-            <View key={next.id} className="flex-row gap-2">
-              <Text numberOfLines={1} className="flex-1 text-meta text-mute">
-                {next.text}
-              </Text>
-              <Text className="text-meta text-gold-ink">
-                ×{toArabicIndic(progress.targets[index + offset + 1])}
-              </Text>
-            </View>
-          ))}
-        </View>
+        {upcoming.length > 0 ? (
+          <View className="gap-2">
+            <Text className="font-sans-bold text-body text-ink">{COPY.readerNext}</Text>
+            {upcoming.map((next, offset) => (
+              <View key={next.id} className="flex-row gap-4">
+                <Text numberOfLines={1} className="flex-1 text-meta text-mute">
+                  {next.text}
+                </Text>
+                <Text className="shrink-0 text-meta text-gold-ink">
+                  ×{toArabicIndic(progress.targets[index + offset + 1])}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         <Reference
           category={category}
           progress={progress}
@@ -284,20 +294,20 @@ function DhikrContent({ item, isCurrent = false }: { item: Dhikr; isCurrent?: bo
         accessibilityLiveRegion={isCurrent ? 'polite' : 'none'}
         className={`font-text text-start text-ink ${isCurrent ? 'text-reading' : 'text-daily-line'}`}
       >
-        {item.text}
+        {toArabicIndic(item.text)}
       </Text>
       {item.instruction ? (
-        <Text className="text-body text-start text-mute">{item.instruction}</Text>
+        <Text className="text-body text-start text-mute">{toArabicIndic(item.instruction)}</Text>
       ) : null}
       {item.virtue ? (
         <View className={isCurrent ? 'gap-1 border-t border-line pt-4' : 'gap-1'}>
           <Text className="font-sans-bold text-meta text-start text-gold-ink">{COPY.virtue}</Text>
-          <Text className="text-body text-start text-ink">{item.virtue}</Text>
+          <Text className="text-body text-start text-ink">{toArabicIndic(item.virtue)}</Text>
         </View>
       ) : null}
       {item.source ? (
         <View className="gap-1">
-          <Text className="text-meta text-start text-mute">{item.source}</Text>
+          <Text className="text-meta text-start text-mute">{toArabicIndic(item.source)}</Text>
           {item.grade ? (
             <Text className="font-sans-bold text-meta text-start text-mute">
               {COPY.hadithGrade(item.grade)}

@@ -7,7 +7,8 @@ import { shellCopy } from './copy'
 import { ICON_SIZE, useThemeColors } from '../../theme/tokens'
 import { Text } from './Text'
 
-const BACK_HIT_SLOP_DP = 6
+// The button is drawn 31.5 dp wide (one rem is 14 dp), so this brings the touch area to 49.5 dp.
+const BACK_HIT_SLOP_DP = 9
 
 export function PageHeader({
   title,
