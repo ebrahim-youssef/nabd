@@ -1,4 +1,4 @@
-import type { WirdDefinition, WirdItem } from '../wird/types'
+import type { LevelId, WirdDefinition, WirdItem } from '../wird/types'
 
 // The wird levels the onboarding questionnaire (NBD-6) places a new user in. Levels define
 // the difficulty and time commitment of the daily wird (spec §1). Three levels ship since
@@ -10,7 +10,7 @@ import type { WirdDefinition, WirdItem } from '../wird/types'
 // imports per the /content boundary (architecture.md).
 
 export type WirdLevel = {
-  id: 'level-1' | 'level-2' | 'level-3'
+  id: LevelId
   // Display order and questionnaire rank (higher = more demanding).
   rank: number
   title: string
@@ -18,7 +18,7 @@ export type WirdLevel = {
   wird: WirdDefinition
 }
 
-export type LevelId = WirdLevel['id']
+export type { LevelId } from '../wird/types'
 
 const AREAS = [
   { id: 'prayers', label: 'الصلوات', order: 0 },
@@ -211,6 +211,7 @@ const GHAIR_RAWATIB: WirdItem[] = [
 ]
 
 const LEVEL_1_WIRD: WirdDefinition = {
+  source: { kind: 'preset', levelId: 'level-1' },
   areas: AREAS,
   items: [
     ...prayerItems(false),
@@ -222,6 +223,7 @@ const LEVEL_1_WIRD: WirdDefinition = {
 }
 
 const LEVEL_2_WIRD: WirdDefinition = {
+  source: { kind: 'preset', levelId: 'level-2' },
   areas: AREAS,
   items: [
     ...prayerItems(true, true),
@@ -233,6 +235,7 @@ const LEVEL_2_WIRD: WirdDefinition = {
 }
 
 const LEVEL_3_WIRD: WirdDefinition = {
+  source: { kind: 'preset', levelId: 'level-3' },
   areas: AREAS,
   items: [
     ...prayerItems(true, true),

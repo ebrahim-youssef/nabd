@@ -33,6 +33,15 @@ export function levelMatching<L extends { wird: WirdDefinition }>(
   definition: WirdDefinition,
   levels: L[],
 ): L | null {
+  if (definition.source?.kind === 'custom') return null
+  if (definition.source?.kind === 'preset') {
+    const levelId = definition.source.levelId
+    return (
+      levels.find(
+        (level) => level.wird.source?.kind === 'preset' && level.wird.source.levelId === levelId,
+      ) ?? null
+    )
+  }
   const target = definition.items.find((item) => item.kind === 'counter')?.target
   if (target === undefined) return null
   return (
@@ -147,6 +156,15 @@ export function parseDefinition(source: string): WirdDefinition | null {
   try {
     const value: unknown = JSON.parse(source)
     if (!isRecord(value) || !Array.isArray(value.areas) || !Array.isArray(value.items)) return null
+    const identity = value.source
+    const hasValidIdentity =
+      isRecord(identity) &&
+      ((identity.kind === 'preset' &&
+        (identity.levelId === 'level-1' ||
+          identity.levelId === 'level-2' ||
+          identity.levelId === 'level-3')) ||
+        (identity.kind === 'custom' && identity.schemaVersion === 1 && isRecord(identity.answers)))
+    if (!hasValidIdentity) delete value.source
     const validAreas = value.areas.every(
       (area) =>
         isRecord(area) &&
