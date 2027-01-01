@@ -1,10 +1,11 @@
 import '../global.css'
 
 import { Stack } from 'expo-router'
+import { hideAsync as hideSplashAsync, preventAutoHideAsync } from 'expo-splash-screen'
 import { SQLiteProvider } from 'expo-sqlite'
 import { StatusBar } from 'expo-status-bar'
 import { useColorScheme } from 'nativewind'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { I18nManager } from 'react-native'
 
 import { DATABASE_NAME, migrateDatabase } from '../src/db/database'
@@ -15,9 +16,14 @@ import { WidgetSnapshotWriterBootstrap } from '../src/device/WidgetSnapshotWrite
 import { logger } from '../src/observability/logger'
 import { DatabaseError, DatabaseLoading } from '../src/shell/DatabaseStatus'
 import { WirdTodayProvider } from '../src/day-plan/WirdTodayProvider'
+import { ThemeProvider } from '../src/preferences/ThemeProvider'
 
 I18nManager.allowRTL(true)
 I18nManager.forceRTL(true)
+
+// ThemeProvider hides the splash once the saved theme is known, so a wrong colour never shows.
+void preventAutoHideAsync()
+const SPLASH_TIMEOUT_MS = 3_000
 
 type DatabaseStatus = 'loading' | 'ready' | 'error'
 
@@ -26,6 +32,15 @@ function RootLayout() {
   const [status, setStatus] = useState<DatabaseStatus>('loading')
   const [attempt, setAttempt] = useState(0)
   const openErrorScheduled = useRef(false)
+
+  useEffect(() => {
+    const timeout = setTimeout(() => void hideSplashAsync(), SPLASH_TIMEOUT_MS)
+    return () => clearTimeout(timeout)
+  }, [])
+
+  useEffect(() => {
+    if (status === 'error') void hideSplashAsync()
+  }, [status])
 
   const initializeDatabase = useCallback(
     async (database: Parameters<typeof migrateDatabase>[0]) => {
@@ -68,11 +83,13 @@ function RootLayout() {
         onInit={initializeDatabase}
       >
         <WirdTodayProvider>
-          <PrayerAlarmsBootstrap />
-          <WidgetSnapshotWriterBootstrap />
-          <PrayerActionDrainBootstrap />
-          <CountdownNotificationBootstrap />
-          <Stack screenOptions={{ headerShown: false }} />
+          <ThemeProvider>
+            <PrayerAlarmsBootstrap />
+            <WidgetSnapshotWriterBootstrap />
+            <PrayerActionDrainBootstrap />
+            <CountdownNotificationBootstrap />
+            <Stack screenOptions={{ headerShown: false }} />
+          </ThemeProvider>
         </WirdTodayProvider>
       </SQLiteProvider>
     </>

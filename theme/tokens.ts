@@ -1,4 +1,5 @@
 import { useColorScheme } from 'nativewind'
+import { createContext, useContext } from 'react'
 
 export const LIGHT = {
   bg: '#F5F0E5',
@@ -7,12 +8,12 @@ export const LIGHT = {
   line: '#E7DECB',
   track: '#EDE5D3',
   ink: '#13302A',
-  mute: '#5B6B64',
+  mute: '#596962',
   hero: '#0B3A32',
   'hero-ink': '#F2E5C6',
   'hero-mute': '#B9C9C2',
   gold: '#CFA552',
-  'gold-ink': '#8A6620',
+  'gold-ink': '#825F1C',
   progress: '#8A6620',
   accent: '#114A40',
   'on-accent': '#FFFFFF',
@@ -54,6 +55,35 @@ export const DARK = {
 
 export type ThemeColors = { [Key in keyof typeof LIGHT]: string }
 
+export const AFTERNOON: ThemeColors = {
+  ...LIGHT,
+  bg: '#E8DCC3',
+  surface: '#FAF3E3',
+  now: '#F3E8CF',
+  line: '#D9CBAC',
+  track: '#DFD2B5',
+  mute: '#4A5953',
+  'gold-ink': '#6F5016',
+  progress: '#6F5016',
+  box: '#83714F',
+  hero: '#0A332C',
+}
+
+export const DUSK: ThemeColors = {
+  ...DARK,
+  bg: '#152E30',
+  surface: '#1E3B3D',
+  now: '#234345',
+  line: '#2D5052',
+  track: '#2D5052',
+  mute: '#ACBFBA',
+  'gold-ink': '#DEB763',
+  hero: '#0A1F22',
+  'hero-mute': '#A0B3AE',
+  box: '#8AA8A9',
+  tick: '#152E30',
+}
+
 export const RADII = {
   control: 10,
   button: 14,
@@ -67,18 +97,18 @@ export const RADII = {
 } as const
 
 export const TYPE_SCALE = {
-  'screen-title': { size: '30px', lineHeight: '38px' },
-  'prayer-name': { size: '27px', lineHeight: '36px' },
-  'sheet-title': { size: '22px', lineHeight: '30px' },
-  'tile-count': { size: '20px', lineHeight: '26px' },
-  'card-title': { size: '18px', lineHeight: '26px' },
+  'screen-title': { size: '30px', lineHeight: '48px' },
+  'prayer-name': { size: '27px', lineHeight: '43px' },
+  'sheet-title': { size: '22px', lineHeight: '35px' },
+  'tile-count': { size: '20px', lineHeight: '32px' },
+  'card-title': { size: '18px', lineHeight: '29px' },
   countdown: { size: '22px', lineHeight: '28px', letterSpacing: '0.5px' },
-  'row-label': { size: '15px', lineHeight: '20.25px' },
-  button: { size: '15px', lineHeight: '20px' },
+  'row-label': { size: '15px', lineHeight: '24px' },
+  button: { size: '15px', lineHeight: '24px' },
   body: { size: '14px', lineHeight: '22.4px' },
-  meta: { size: '12.5px', lineHeight: '17.5px' },
-  caption: { size: '12px', lineHeight: '17.5px' },
-  chip: { size: '11px', lineHeight: '16px' },
+  meta: { size: '12.5px', lineHeight: '20px' },
+  caption: { size: '12px', lineHeight: '19px' },
+  chip: { size: '11px', lineHeight: '18px' },
   'daily-line': { size: '13.5px', lineHeight: '21.6px' },
 } as const
 
@@ -99,7 +129,28 @@ export const ICON_SIZE = 24
 export const PATTERN_SIZE = 56
 export const TABBAR_HEIGHT = 86
 
+export const ThemeColorsContext = createContext<ThemeColors | null>(null)
+
+export function themeVariables(colors: ThemeColors): Record<string, string> {
+  const variables: Record<string, string> = {}
+  for (const [key, value] of Object.entries(colors)) {
+    if (value.startsWith('#')) {
+      const channels = [1, 3, 5].map((index) => parseInt(value.slice(index, index + 2), 16))
+      variables[`--color-${key}`] = channels.join(' ')
+    } else {
+      const [red, green, blue, alpha] = value
+        .slice(5, -1)
+        .split(',')
+        .map((part) => part.trim())
+      variables[`--color-${key}`] = [red, green, blue].join(' ')
+      variables[`--alpha-${key}`] = alpha
+    }
+  }
+  return variables
+}
+
 export function useThemeColors(): ThemeColors {
   const { colorScheme } = useColorScheme()
-  return colorScheme === 'dark' ? DARK : LIGHT
+  const colors = useContext(ThemeColorsContext)
+  return colors ?? (colorScheme === 'dark' ? DARK : LIGHT)
 }

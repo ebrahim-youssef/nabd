@@ -17,7 +17,12 @@ const mockEnabled = jest.fn()
 const mockMoment = jest.fn()
 const mockSilent = jest.fn()
 const mockAction = jest.fn()
-const mockSetColor = jest.fn()
+const mockSetPreference = jest.fn()
+const mockTheme = {
+  preference: 'system',
+  isAwaitingLocation: false,
+  setPreference: mockSetPreference,
+}
 const mockRefreshWirdDay = jest.fn()
 const mockCountdownStatus = jest.fn(() => 'posted')
 const mockIsPending = jest.fn((_key: string) => false)
@@ -52,7 +57,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
 }))
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDatabase }))
-jest.mock('nativewind', () => ({ useColorScheme: () => ({ setColorScheme: mockSetColor }) }))
+jest.mock('../../preferences/ThemeProvider', () => ({ useThemePreference: () => mockTheme }))
 jest.mock('../../preferences/db', () => ({
   PREFERENCE_KEYS: { theme: 'theme', calculationMethod: 'method' },
   createPreferencesRepository: () => ({ read: mockRead, write: mockWrite }),
@@ -92,6 +97,8 @@ function waitForSettingsLoaded() {
 describe('SettingsRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockTheme.preference = 'system'
+    mockTheme.isAwaitingLocation = false
     jest.spyOn(AppState, 'addEventListener').mockImplementation(() => ({ remove: jest.fn() }))
     mockRead.mockReset().mockResolvedValue(null)
     mockWrite.mockReset().mockResolvedValue(undefined)
@@ -110,7 +117,7 @@ describe('SettingsRoute', () => {
     await act(async () => {})
     await waitForSettingsLoaded()
     fireEvent.press(screen.getByRole('radio', { name: 'ليلي' }))
-    expect(mockWrite).toHaveBeenCalledWith('theme', 'dark', expect.any(Number))
+    expect(mockSetPreference).toHaveBeenCalledWith('dark')
     fireEvent.press(screen.getByTestId('settings-level-row'))
     expect(mockPush).toHaveBeenCalledWith('/level')
     fireEvent.press(screen.getByTestId('page-back'))
@@ -165,9 +172,9 @@ describe('SettingsRoute', () => {
     expect(mockAction).toHaveBeenCalledWith('open-app-settings')
   })
 
-  it('loads persisted theme and method and writes changes to both', async () => {
+  it('loads the method and forwards theme and method changes', async () => {
+    mockTheme.preference = 'dark'
     mockRead.mockImplementation(async (key) => {
-      if (key === 'theme') return 'dark'
       if (key === 'method') return 'umm_al_qura'
       return null
     })
@@ -180,12 +187,11 @@ describe('SettingsRoute', () => {
       ['فاتح', 'light'],
       ['حسب الجهاز', 'system'],
       ['ليلي', 'dark'],
+      ['حسب الصلاة', 'adaptive'],
     ]) {
       fireEvent.press(screen.getByRole('radio', { name: label }))
-      expect(mockWrite).toHaveBeenCalledWith('theme', value, expect.any(Number))
+      expect(mockSetPreference).toHaveBeenCalledWith(value)
     }
-    expect(mockSetColor).toHaveBeenCalledWith('system')
-    expect(mockSetColor).toHaveBeenCalledWith('dark')
     fireEvent.press(screen.getByTestId('settings-method-row'))
     fireEvent.press(screen.getByRole('radio', { name: 'الهيئة المصرية العامة للمساحة' }))
     await waitFor(() =>
@@ -194,6 +200,25 @@ describe('SettingsRoute', () => {
     expect(requestPrayerReschedule).toHaveBeenCalledTimes(1)
     expect(mockRead).not.toHaveBeenCalledWith('nabd:mode')
   })
+
+  it.each([
+    ['adaptive', true, true, false],
+    ['adaptive', false, false, true],
+    ['light', true, false, false],
+    ['dark', false, false, false],
+    ['system', true, false, false],
+  ])(
+    'shows adaptive hints for %s and location state %s',
+    (preference, awaiting, showAwaiting, showHint) => {
+      mockTheme.preference = preference as string
+      mockTheme.isAwaitingLocation = awaiting as boolean
+      render(<SettingsRoute />)
+      expect(Boolean(screen.queryByText(NATIVE_SETTINGS_COPY.adaptiveThemeAwaitingLocation))).toBe(
+        showAwaiting,
+      )
+      expect(Boolean(screen.queryByText(NATIVE_SETTINGS_COPY.adaptiveThemeHint))).toBe(showHint)
+    },
+  )
 
   it('logs a failed calculation-method write without requesting a reschedule', async () => {
     const cause = new Error('write failed')

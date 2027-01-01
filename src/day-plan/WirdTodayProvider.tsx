@@ -15,12 +15,13 @@ import {
   DEFAULT_METHOD_ID,
   isCalculationMethodId,
 } from '../prayer-times/logic'
-import type { CalculationMethodId } from '../prayer-times/logic'
+import type { CalculationMethodId, DayPrayerTimes } from '../prayer-times/logic'
 import { isUsableDayTimes, resolveWirdDay } from './logic'
 import { requestWidgetSnapshotWrite } from '../device/widgetSnapshotWriter'
 
 const MINUTE_MS = 60_000
 const READINESS_TIMEOUT_MS = 3_000
+const WirdDayTimesContext = createContext<DayPrayerTimes | null>(null)
 const WirdTodayContext = createContext<DayId | null>(null)
 const WirdTodayRefreshContext = createContext<(() => void) | null>(null)
 
@@ -128,7 +129,9 @@ export function WirdTodayProvider({ children }: { children: ReactNode }) {
     hasUsableTimes && times
       ? now < times.fajr
         ? times.fajr
-        : (nextDayTimes?.fajr ?? times.fajr)
+        : nextDayTimes && Number.isFinite(nextDayTimes.fajr) && nextDayTimes.fajr > now
+          ? nextDayTimes.fajr
+          : nextLocalMidnight(date)
       : nextLocalMidnight(date)
 
   useEffect(() => {
@@ -142,7 +145,9 @@ export function WirdTodayProvider({ children }: { children: ReactNode }) {
   if (!isReady && !hasBeenReady) return null
   return (
     <WirdTodayRefreshContext.Provider value={refreshWirdDay}>
-      <WirdTodayContext.Provider value={day}>{children}</WirdTodayContext.Provider>
+      <WirdDayTimesContext.Provider value={hasUsableTimes ? times : null}>
+        <WirdTodayContext.Provider value={day}>{children}</WirdTodayContext.Provider>
+      </WirdDayTimesContext.Provider>
     </WirdTodayRefreshContext.Provider>
   )
 }
@@ -157,4 +162,8 @@ export function useRefreshWirdDay(): () => void {
   const refresh = useContext(WirdTodayRefreshContext)
   if (!refresh) throw new Error('useRefreshWirdDay must be used inside WirdTodayProvider')
   return refresh
+}
+
+export function useWirdDayTimes(): DayPrayerTimes | null {
+  return useContext(WirdDayTimesContext)
 }

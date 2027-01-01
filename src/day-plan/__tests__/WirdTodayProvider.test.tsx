@@ -49,6 +49,12 @@ jest.mock('../../preferences/db', () => ({
   PREFERENCE_KEYS: { calculationMethod: 'calculation-method' },
   createPreferencesRepository: () => ({ read: (key: string) => mockReadPreference(key) }),
 }))
+jest.mock('../../prayer-times/logic', () => {
+  const actual = jest.requireActual<typeof import('../../prayer-times/logic')>(
+    '../../prayer-times/logic',
+  )
+  return { ...actual, computeDayTimes: jest.fn(actual.computeDayTimes) }
+})
 
 const mockedUseLocationCapability = jest.mocked(useLocationCapability)
 
@@ -70,6 +76,12 @@ function MountTrackedChild() {
 describe('useWirdToday', () => {
   beforeEach(() => {
     jest.useFakeTimers()
+    jest
+      .mocked(computeDayTimes)
+      .mockImplementation(
+        jest.requireActual<typeof import('../../prayer-times/logic')>('../../prayer-times/logic')
+          .computeDayTimes,
+      )
     childMountCount = 0
     jest.setSystemTime(new Date('2026-06-10T00:00:00.000Z'))
     mockReadPreference.mockReset().mockResolvedValue(null)
@@ -202,6 +214,44 @@ describe('useWirdToday', () => {
 
     await waitFor(() => expect(result.current).toBe(toDayId(new Date(times.fajr + 1))))
   })
+
+  it.each([null, Number.NaN, 0])(
+    'waits until midnight when tomorrow fajr is unavailable: %s',
+    async (fajr) => {
+      const now = new Date(2026, 5, 10, 12).getTime()
+      jest.setSystemTime(now)
+      const actual = jest.requireActual<typeof import('../../prayer-times/logic')>(
+        '../../prayer-times/logic',
+      )
+      const today = dateForCalendarDayInTimeZone(now, currentTimeZone())
+      const times = actual.computeDayTimes({ latitude: 30.04, longitude: 31.24 }, today)
+      const compute = jest.mocked(computeDayTimes)
+      compute.mockImplementation((_coordinates, date) =>
+        date.getTime() === today.getTime()
+          ? times
+          : fajr === null
+            ? (null as never)
+            : { ...times, fajr },
+      )
+      const timeout = jest.spyOn(global, 'setTimeout')
+      render(
+        <WirdTodayProvider>
+          <WirdDayChild />
+        </WirdTodayProvider>,
+      )
+      await waitFor(() => expect(screen.getByTestId('provider-child')).toBeTruthy())
+      const calls = compute.mock.calls.length
+      const timers = timeout.mock.calls.length
+      for (let second = 0; second < 3; second += 1) {
+        await act(async () => {
+          jest.advanceTimersByTime(1_000)
+        })
+      }
+      expect(compute).toHaveBeenCalledTimes(calls)
+      expect(timeout).toHaveBeenCalledTimes(timers)
+      compute.mockImplementation(actual.computeDayTimes)
+    },
+  )
 
   it('changes the wird day at the Fajr boundary millisecond', async () => {
     const timeZone = currentTimeZone()

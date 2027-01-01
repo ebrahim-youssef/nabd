@@ -37,11 +37,15 @@ export function ListRow({
           <Icon accessible={false} color={theme['gold-ink']} size={ICON_SIZE} />
         </View>
       ) : null}
-      <View className="flex-1">
-        <Text className="font-sans-medium text-body text-ink">{label}</Text>
-        {description ? <Text className="font-sans text-meta text-mute">{description}</Text> : null}
+      <View className="flex-1 flex-row flex-wrap items-center gap-x-3">
+        <View className="shrink grow">
+          <Text className="font-sans-medium text-body text-ink">{label}</Text>
+          {description ? (
+            <Text className="font-sans text-meta text-mute">{description}</Text>
+          ) : null}
+        </View>
+        {value ? <Text className="shrink font-sans text-meta text-mute">{value}</Text> : null}
       </View>
-      {value ? <Text className="font-sans text-meta text-mute">{value}</Text> : null}
       {accessory ??
         (onPress ? <ChevronLeft accessible={false} color={theme.mute} size={ICON_SIZE} /> : null)}
     </View>
