@@ -69,6 +69,11 @@ describe('QadaLedger', () => {
     undoPrayer.mockResolvedValue(true)
   })
 
+  it.each([true, false])('says who the ledger is for when it has entries: %s', (hasAny) => {
+    renderLedger({}, hasAny)
+    expect(screen.getByText(QADA_COPY.audience)).toBeTruthy()
+  })
+
   it('renders all five prayers with done and remaining copy', () => {
     renderLedger({ dhuhr: 3 })
     for (const prayer of QADA_PRAYERS)
