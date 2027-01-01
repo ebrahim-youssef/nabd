@@ -33,6 +33,7 @@ export function LevelRoute() {
   const selectedLevelId = selection ?? currentLevelId
 
   async function saveLevel() {
+    if (!selectedLevelId) return
     setIsSaving(true)
     try {
       const result = await changeLevel(selectedLevelId, today, Date.now())
@@ -71,7 +72,9 @@ export function LevelRoute() {
         <Button
           label={LEVEL_PAGE_COPY.save}
           variant="solid"
-          disabled={isLoading || !canChangeLevel || selectedLevelId === currentLevelId}
+          disabled={
+            isLoading || !canChangeLevel || !selectedLevelId || selectedLevelId === currentLevelId
+          }
           busy={isSaving}
           onPress={() => void saveLevel()}
         />

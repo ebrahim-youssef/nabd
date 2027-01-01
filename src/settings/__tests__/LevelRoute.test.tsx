@@ -12,7 +12,7 @@ const mockSetWirdLevel = jest.fn()
 const mockRefresh = jest.fn()
 const mockRepository = { listVersions: jest.fn(), setWirdLevel: mockSetWirdLevel }
 const mockLevel = {
-  currentLevelId: 'level-1' as (typeof WIRD_LEVELS)[number]['id'],
+  currentLevelId: 'level-1' as (typeof WIRD_LEVELS)[number]['id'] | null,
   canChangeLevel: true,
   isLoading: false,
   changeLevel: mockChangeLevel,
@@ -76,6 +76,15 @@ describe('level page', () => {
     fireEvent.press(screen.getByText(WIRD_LEVELS[0].title))
     expect(screen.getByRole('button', { name: 'حفظ — يبدأ من الغد' })).toBeEnabled()
   })
+
+  it('marks no level as current for a custom wird and waits for a choice', () => {
+    mockLevel.currentLevelId = null
+    render(<LevelRoute />)
+    expect(screen.getByRole('button', { name: 'حفظ — يبدأ من الغد' })).toBeDisabled()
+    fireEvent.press(screen.getByText(WIRD_LEVELS[0].title))
+    expect(screen.getByRole('button', { name: 'حفظ — يبدأ من الغد' })).toBeEnabled()
+  })
+
   it('shows a failure toast and stays on the page when saving fails', async () => {
     mockChangeLevel.mockResolvedValueOnce({ ok: false, error: 'set_failed' })
     render(<LevelRoute />)
