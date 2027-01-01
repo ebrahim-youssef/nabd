@@ -58,7 +58,7 @@ async function renderProgress() {
   return view
 }
 function press(result: ReturnType<typeof useDailyAdhkarProgress>) {
-  return result.tap(item, result.checklistItems.get(item.id))
+  return result.tap(item, result.checklistItems.get(item.id))?.saved
 }
 
 describe('daily reader progress', () => {
@@ -98,6 +98,20 @@ describe('daily reader progress', () => {
       expect(refreshLiveRepositoryQueries).toHaveBeenCalledTimes(calls)
     },
   )
+
+  it('reports the finished dhikr again when a failed save is retried', async () => {
+    setItem(1)
+    mockRepository.completeLinkedWirdItem.mockResolvedValue({ ok: false, error: 'write failed' })
+    const { result } = await renderProgress()
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await act(async () => {
+        const tapped = result.current.tap(item, result.current.checklistItems.get(item.id))
+        expect(tapped?.completed).toBe(true)
+        await tapped?.saved
+      })
+      expect(state(result.current).count).toBe(0)
+    }
+  })
 
   it('increments to the live wird target, caps, and completes the linked item once', async () => {
     setItem(3)

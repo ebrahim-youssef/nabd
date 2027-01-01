@@ -41,12 +41,16 @@ it.each([
   ['مواقيت الصلاة', '/prayer-times'],
   ['الإحصائيات', '/stats'],
   ['قضاء الفوائت', '/qada'],
-  ['مكتبة النوايا', '/niyyat'],
   ['الإعدادات', '/settings'],
 ])('opens %s', (label, href) => {
   render(<MoreRoute />)
   fireEvent.press(screen.getByText(label))
   expect(mockPush).toHaveBeenCalledWith(href)
+})
+
+it('offers no intentions row', () => {
+  render(<MoreRoute />)
+  expect(screen.queryByTestId('more-row-niyyat')).toBeNull()
 })
 
 it('offers no backup row', () => {

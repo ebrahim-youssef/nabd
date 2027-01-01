@@ -79,7 +79,7 @@ describe('BottomNav', () => {
     ['/prayer-times', 'nav-more'],
     ['/stats', 'nav-more'],
     ['/qada', 'nav-more'],
-    ['/niyyat', 'nav-more'],
+    ['/niyyat', 'nav-adhkar'],
     ['/libraries', 'nav-more'],
     ['/settings', 'nav-more'],
     ['/level', 'nav-more'],

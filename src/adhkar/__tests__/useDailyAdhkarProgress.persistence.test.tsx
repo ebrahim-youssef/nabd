@@ -12,7 +12,7 @@ import { whenWritesIdle } from '../../db/writeQueue'
 import type { ChecklistAreaView } from '../../wird/types'
 import { shellCopy } from '../../shell/copy'
 import { AdhkarReader } from '../AdhkarReader'
-import { ADHKAR_NATIVE_COPY } from '../copy'
+import { ADHKAR_NATIVE_COPY, COPY } from '../copy'
 import { computeDailyItemState } from '../logic'
 import { useDailyAdhkarProgress } from '../useDailyAdhkarProgress'
 
@@ -122,7 +122,7 @@ async function tapTimes(
 ) {
   for (let index = 0; index < times; index += 1) {
     await act(async () => {
-      await result.current.tap(first, result.current.checklistItems.get(first.id))
+      await result.current.tap(first, result.current.checklistItems.get(first.id))?.saved
     })
   }
 }
@@ -440,7 +440,7 @@ describe('daily adhkar progress persistence', () => {
     await render(<AdhkarReader category={DAILY_ADHKAR_CATEGORY} />)
     await settle()
     expect(screen.getByText(ADHKAR_NATIVE_COPY.loadFailed)).toBeTruthy()
-    expect(screen.queryByLabelText(first.text)).toBeNull()
+    expect(screen.queryByText(first.text)).toBeNull()
 
     connection.exec('ALTER TABLE daily_dhikr_counts_away RENAME TO daily_dhikr_counts')
     await act(async () => {
@@ -448,21 +448,21 @@ describe('daily adhkar progress persistence', () => {
     })
     await settle()
 
-    expect(screen.getByLabelText(first.text)).toBeTruthy()
+    expect(screen.getByText(first.text)).toBeTruthy()
   })
 
   it('shows a finished dhikr as done and highlights the next one', async () => {
     setTargets(1)
     await render(<AdhkarReader category={DAILY_ADHKAR_CATEGORY} />)
     await settle()
-    expect(screen.getByLabelText(first.text)).toBeTruthy()
+    expect(screen.getByText(first.text)).toBeTruthy()
 
     await act(async () => {
-      fireEvent.press(screen.getByLabelText(first.text))
+      fireEvent.press(screen.getByLabelText(COPY.readerSaidOnceLabel))
     })
     await settle()
 
-    expect(screen.getByLabelText(second.text)).toBeTruthy()
-    expect(screen.queryByLabelText(first.text)).toBeNull()
+    expect(screen.getByTestId('adhkar-reader-current')).toHaveTextContent(second.text)
+    expect(screen.getByTestId('adhkar-reader-current')).not.toHaveTextContent(first.text)
   })
 })

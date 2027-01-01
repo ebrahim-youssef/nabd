@@ -1,7 +1,9 @@
-import { useFocusEffect, useRouter } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useSQLiteContext } from 'expo-sqlite'
 import { useCallback, useMemo, useState } from 'react'
-import { View } from 'react-native'
+import type { ReactNode } from 'react'
+import { ScrollView, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { ADHKAR_LIBRARY } from '../content/adhkar'
 import type { AdhkarCategory } from '../content/adhkar'
@@ -11,7 +13,9 @@ import { createOnboardingRepository } from '../onboarding/db'
 import type { PersistedOnboarding } from '../onboarding/db'
 import { logger } from '../observability/logger'
 import { PageHeader } from '../shell/PageHeader'
-import { ScreenContainer } from '../shell/ScreenContainer'
+import { BOTTOM_NAV_CLEARANCE } from '../shell/BottomNav'
+import { IntentionsPanel } from '../intentions/IntentionsRoute'
+import { SegmentedControl } from '../ui/SegmentedControl'
 import { Text } from '../shell/Text'
 import { Button } from '../ui/Button'
 import { ListGroup } from '../ui/ListGroup'
@@ -41,9 +45,49 @@ export function AdhkarRoute() {
     }, [repository]),
   )
 
-  return persisted ? <AdhkarWithPlan persisted={persisted} /> : <AdhkarHub />
+  return (
+    <AdhkarScreen>
+      {persisted ? <AdhkarWithPlan persisted={persisted} /> : <AdhkarHub />}
+    </AdhkarScreen>
+  )
 }
 
+function AdhkarScreen({ children }: { children: ReactNode }) {
+  const router = useRouter()
+  const { side } = useLocalSearchParams<{ side?: string }>()
+  const selected = side === 'niyyat' ? 'niyyat' : 'adhkar'
+  return (
+    <SafeAreaView className="flex-1 bg-bg">
+      <View className="gap-6 px-6 pt-8 pb-4">
+        <PageHeader title={COPY.pageTitle} />
+        <SegmentedControl
+          accessibilityLabel={COPY.pageTitle}
+          options={[
+            { value: 'adhkar', label: COPY.adhkarTab },
+            { value: 'niyyat', label: COPY.intentionsTab },
+          ]}
+          value={selected}
+          onChange={(value) => router.setParams({ side: value })}
+        />
+      </View>
+      <View className="flex-1" style={{ display: selected === 'adhkar' ? 'flex' : 'none' }}>
+        <ScrollView
+          testID="adhkar-screen"
+          contentContainerStyle={{ paddingBottom: BOTTOM_NAV_CLEARANCE }}
+        >
+          <View className="px-6">{children}</View>
+        </ScrollView>
+      </View>
+      <View className="flex-1" style={{ display: selected === 'niyyat' ? 'flex' : 'none' }}>
+        <ScrollView contentContainerStyle={{ paddingBottom: BOTTOM_NAV_CLEARANCE }}>
+          <View className="px-6">
+            <IntentionsPanel />
+          </View>
+        </ScrollView>
+      </View>
+    </SafeAreaView>
+  )
+}
 function AdhkarWithPlan({ persisted }: { persisted: PersistedOnboarding }) {
   const home = useHomeDayPlan(persisted)
   const current =
@@ -106,9 +150,8 @@ function AdhkarHub({ currentId, linkedIds = [] }: { currentId?: string; linkedId
 
   const open = (category: AdhkarCategory) => router.push(`/adhkar/${category.id}`)
   return (
-    <ScreenContainer testID="adhkar-screen">
+    <View>
       <View className="gap-6">
-        <PageHeader title={COPY.libraryTitle} />
         {current ? (
           <View className="gap-3" testID={`adhkar-now-${current.id}`}>
             <SectionHeader title={COPY.nowInWird} />
@@ -151,6 +194,6 @@ function AdhkarHub({ currentId, linkedIds = [] }: { currentId?: string; linkedId
         </ListGroup>
         <Text className="text-meta text-mute">{COPY.footer}</Text>
       </View>
-    </ScreenContainer>
+    </View>
   )
 }

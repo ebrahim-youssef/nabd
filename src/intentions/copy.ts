@@ -1,5 +1,4 @@
 export const INTENTIONS_COPY = {
-  libraryTitle: 'مكتبة النوايا',
   hubDescription: 'نيّة مستحضرة لكل عمل — إنما الأعمال بالنيات.',
   deeds: 'عملًا',
   intentions: 'نيّة',

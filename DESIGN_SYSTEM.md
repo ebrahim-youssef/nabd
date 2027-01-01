@@ -70,6 +70,7 @@ Afternoon and Dusk change only these tokens:
 | `caption`      | 12px / 19px                 | Sans        |
 | `chip`         | 11px / 18px                 | Sans Bold   |
 | `daily-line`   | 13.5px / 21.6px             | Text        |
+| `reading`      | 19px / 34px                 | Text        |
 
 Font families are Thmanyah Serif Display Bold, Thmanyah Sans Regular, Thmanyah Sans Medium,
 Thmanyah Sans Bold, and Thmanyah Serif Text Regular. The license permits app embedding only.

@@ -4,7 +4,7 @@ import { INTENTIONS_LIBRARY } from '../../content/intentions'
 import { toArabicIndic } from '../../lib/format'
 import { INTENTIONS_COPY } from '../copy'
 
-import { IntentionsRoute } from '../IntentionsRoute'
+import { IntentionsPanel } from '../IntentionsRoute'
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn() }),
@@ -16,9 +16,9 @@ jest.mock('lucide-react-native', () => ({
   ChevronUp: () => null,
 }))
 
-describe('IntentionsRoute', () => {
+describe('IntentionsPanel', () => {
   it('renders every deed collapsed with its count and introduction', () => {
-    render(<IntentionsRoute />)
+    render(<IntentionsPanel />)
 
     expect(screen.getByText(INTENTIONS_COPY.introduction)).toBeTruthy()
     for (const entry of INTENTIONS_LIBRARY) {
@@ -35,7 +35,7 @@ describe('IntentionsRoute', () => {
 
   it('reveals and collapses a deed intentions list when pressed', () => {
     const entry = INTENTIONS_LIBRARY[0]
-    render(<IntentionsRoute />)
+    render(<IntentionsPanel />)
 
     const deed = within(screen.getByTestId(`deed-${entry.id}`)).getByRole('button')
     expect(deed.props.accessibilityState.expanded).toBe(false)
@@ -58,7 +58,7 @@ describe('IntentionsRoute', () => {
     const intention = entry.intentions[intentionIndex]
     if (!intention) throw new Error('Expected an intention without evidence in the real library')
 
-    render(<IntentionsRoute />)
+    render(<IntentionsPanel />)
     fireEvent.press(within(screen.getByTestId(`deed-${entry.id}`)).getByRole('button'))
 
     expect(screen.getByText(intention.text)).toBeTruthy()
@@ -67,7 +67,7 @@ describe('IntentionsRoute', () => {
 
   it('closes the open deed when another deed is opened', () => {
     const [first, second] = INTENTIONS_LIBRARY
-    render(<IntentionsRoute />)
+    render(<IntentionsPanel />)
 
     fireEvent.press(within(screen.getByTestId(`deed-${first.id}`)).getByRole('button'))
     expect(screen.getByText(first.intentions[0].text)).toBeTruthy()

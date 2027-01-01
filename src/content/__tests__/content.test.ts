@@ -18,6 +18,18 @@ describe('canonical Arabic content', () => {
     expect(INTENTIONS_LIBRARY.every((entry) => entry.intentions.length > 0)).toBe(true)
   })
 
+  it('keeps references complete and item identifiers unique', () => {
+    const items = ADHKAR_LIBRARY.flatMap((category) => category.items)
+    expect(new Set(items.map((item) => item.id)).size).toBe(items.length)
+    for (const item of items) {
+      for (const value of [item.instruction, item.virtue, item.source, item.grade]) {
+        if (value !== undefined) expect(value.trim()).not.toBe('')
+      }
+      if (item.virtue) expect(item.source?.trim()).toBeTruthy()
+      expect(item.source ?? '').not.toContain('غير موثق')
+      expect(item.source ?? '').not.toMatch(/(^|[^\d\s])\s*\/|\/\s*[^\d\s]/)
+    }
+  })
   it('exports the four shared shell navigation labels in order', () => {
     expect(NAV_ORDER).toEqual(['home', 'today', 'adhkar', 'more'])
     expect(NAV_ORDER.every((key) => shellCopy.nav[key].length > 0)).toBe(true)

@@ -52,13 +52,31 @@ describe('useAdhkarFlow', () => {
         timeout: 5000,
       })
       await act(async () => {
-        result.current.tap()
-        result.current.tap()
+        result.current.tap(0)
+        result.current.tap(1)
         await Promise.resolve()
       })
       expect(refreshLiveRepositoryQueries).toHaveBeenCalledTimes(calls)
     },
   )
+
+  it('does not count the next dhikr for a tap made before it was drawn', async () => {
+    const { result } = renderHook(() => useAdhkarFlow('sleep', ITEMS, DAY))
+    await act(async () => {
+      expect(result.current.tap(0)).toBe(true)
+      expect(result.current.tap(0)).toBe(false)
+    })
+    expect(result.current.state).toEqual({ index: 1, count: 0, finished: false })
+  })
+
+  it('rejects a tap while saved progress is still loading', async () => {
+    mockRepository.readFlowProgress.mockReturnValue(new Promise(() => undefined))
+    const { result } = renderHook(() => useAdhkarFlow('morning', ITEMS, DAY))
+    await act(async () => {
+      expect(result.current.tap(0)).toBe(false)
+    })
+    expect(mockRepository.writeFlowProgress).not.toHaveBeenCalled()
+  })
 
   it('resumes saved morning progress and appends one linked completion at the end', async () => {
     mockRepository.readFlowProgress.mockResolvedValue({
@@ -71,7 +89,7 @@ describe('useAdhkarFlow', () => {
     const { result } = renderHook(() => useAdhkarFlow('morning', ITEMS, DAY, () => 123))
 
     await waitFor(() => expect(result.current.state.index).toBe(1))
-    await act(async () => result.current.tap())
+    await act(async () => result.current.tap(result.current.state.index))
 
     expect(mockRepository.writeFlowProgress).toHaveBeenCalledWith('morning', DAY, {
       index: 1,
@@ -95,7 +113,7 @@ describe('useAdhkarFlow', () => {
       { initialProps: { categoryId: 'morning' } },
     )
     await waitFor(() => expect(mockRepository.isLinkedWirdItemDone).toHaveBeenCalled())
-    await act(async () => result.current.tap())
+    await act(async () => result.current.tap(result.current.state.index))
     expect(result.current.state.index).toBe(1)
 
     rerender({ categoryId: 'sleep' })
@@ -105,7 +123,7 @@ describe('useAdhkarFlow', () => {
 
   it('starts repeatable progress over after a reader remount', async () => {
     const first = renderHook(() => useAdhkarFlow('sleep', ITEMS, DAY))
-    await act(async () => first.result.current.tap())
+    await act(async () => first.result.current.tap(first.result.current.state.index))
     expect(first.result.current.state.index).toBe(1)
     first.unmount()
 
@@ -126,7 +144,7 @@ describe('useAdhkarFlow', () => {
     await waitFor(() => expect(mockRepository.isLinkedWirdItemDone).toHaveBeenCalled())
     rerender({ categoryId: 'sleep' })
     await act(async () => resolveLinked(true))
-    await act(async () => result.current.tap())
+    await act(async () => result.current.tap(result.current.state.index))
 
     expect(result.current.state.index).toBe(1)
   })
@@ -139,7 +157,7 @@ describe('useAdhkarFlow', () => {
     const { result } = renderHook(() => useAdhkarFlow('morning', ITEMS, DAY))
 
     await waitFor(() => expect(mockRepository.readFlowProgress).toHaveBeenCalled())
-    await act(async () => result.current.tap())
+    await act(async () => result.current.tap(result.current.state.index))
     await act(async () =>
       resolveSaved({ categoryId: 'morning', day: DAY, index: 0, count: 0, finished: false }),
     )
@@ -183,7 +201,7 @@ describe('useAdhkarFlow', () => {
     const { result } = renderHook(() => useAdhkarFlow('morning', ITEMS, DAY))
 
     await waitFor(() => expect(mockRepository.isLinkedWirdItemDone).toHaveBeenCalled())
-    await act(async () => result.current.tap())
+    await act(async () => result.current.tap(result.current.state.index))
     expect(result.current.state.index).toBe(1)
 
     await act(async () => result.current.restart())

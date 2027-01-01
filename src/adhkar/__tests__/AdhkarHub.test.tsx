@@ -1,10 +1,14 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 
+import { INTENTIONS_LIBRARY } from '../../content/intentions'
+import { COPY } from '../copy'
 import { ADHKAR_LIBRARY } from '../../content/adhkar'
 import { formatAdhkarCount } from '../copy'
 import { AdhkarRoute } from '../AdhkarRoute'
 
 const mockPush = jest.fn()
+const mockSetParams = jest.fn()
+let mockSide: string | undefined
 const mockReadProgress = jest.fn()
 const mockReadLinked = jest.fn()
 const mockPlan = {
@@ -13,7 +17,8 @@ const mockPlan = {
 }
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, setParams: mockSetParams }),
+  useLocalSearchParams: () => ({ side: mockSide }),
   useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
 }))
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDatabase }))
@@ -43,10 +48,27 @@ jest.mock('../db', () => ({
 describe('AdhkarRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockSide = undefined
     mockPlan.openTimedActs = [{ id: 'morning-adhkar' }]
     mockPlan.timedActs = []
     mockReadProgress.mockResolvedValue({ index: 2, count: 0, finished: false })
     mockReadLinked.mockResolvedValue(false)
+  })
+
+  it('switches panels without pushing a route and preserves the open deed', () => {
+    const view = render(<AdhkarRoute />)
+    fireEvent.press(screen.getByText(COPY.intentionsTab))
+    expect(mockSetParams).toHaveBeenCalledWith({ side: 'niyyat' })
+    expect(mockPush).not.toHaveBeenCalled()
+    mockSide = 'niyyat'
+    view.rerender(<AdhkarRoute />)
+    const entry = INTENTIONS_LIBRARY[0]
+    fireEvent.press(within(screen.getByTestId(`deed-${entry.id}`)).getByRole('button'))
+    mockSide = 'adhkar'
+    view.rerender(<AdhkarRoute />)
+    mockSide = 'niyyat'
+    view.rerender(<AdhkarRoute />)
+    expect(screen.getByText(entry.intentions[0].text)).toBeTruthy()
   })
 
   it('shows the current morning set and its saved progress', async () => {

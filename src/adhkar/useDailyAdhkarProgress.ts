@@ -224,10 +224,12 @@ export function useDailyAdhkarProgress() {
       const next = { ...countsRef.current, [item.id]: count }
       countsRef.current = next
       updateProgress(today, () => ({ counts: next, isCountsLoaded: true }))
-      if (count < current.target || !checklistItem) {
-        return enqueueForItem(item.id, async () => {
+      const completed = count >= current.target
+      if (!completed || !checklistItem) {
+        const saved = enqueueForItem(item.id, async () => {
           await repository.saveDailyCount(today, item.id, count, current.target)
         })
+        return { completed, saved }
       }
 
       const rollbackCount = current.target - 1
@@ -256,7 +258,7 @@ export function useDailyAdhkarProgress() {
         })
       }
 
-      return enqueueForItem(item.id, async () => {
+      const saved = enqueueForItem(item.id, async () => {
         try {
           const result = await repository.completeLinkedWirdItem(today, item.id, Date.now(), count)
           if (result.ok) {
@@ -278,6 +280,7 @@ export function useDailyAdhkarProgress() {
           })
         }
       })
+      return { completed, saved }
     },
     [
       computeItemState,

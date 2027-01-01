@@ -3,13 +3,10 @@ import { toArabicIndic } from '../lib/format'
 export const MORE_COPY = {
   title: 'المزيد',
   day: 'يومك',
-  library: 'المكتبة',
   application: 'التطبيق',
   prayerTimes: 'مواقيت الصلاة',
   stats: 'الإحصائيات',
   qada: 'قضاء الفوائت',
-  intentions: 'مكتبة النوايا',
-  intentionsDescription: 'نيّة مستحضرة لكل عمل',
   settings: 'الإعدادات',
   appName: 'نبض',
 } as const
