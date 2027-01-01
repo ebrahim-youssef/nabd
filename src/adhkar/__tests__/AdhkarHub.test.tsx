@@ -114,6 +114,13 @@ describe('AdhkarRoute', () => {
     expect(row.getByText('أذكار الصباح').props.className).toContain('text-body')
   })
 
+  it('opens the Hisn library', async () => {
+    render(<AdhkarRoute />)
+    await waitFor(() => expect(screen.getByTestId('adhkar-hisn')).toBeTruthy())
+    fireEvent.press(screen.getByTestId('adhkar-hisn'))
+    expect(mockPush).toHaveBeenCalledWith('/adhkar/hisn')
+  })
+
   it('opens each other category from its row', async () => {
     render(<AdhkarRoute />)
     await waitFor(() => expect(screen.getByTestId('adhkar-row-evening')).toBeTruthy(), {

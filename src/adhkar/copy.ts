@@ -59,3 +59,26 @@ export const COPY = {
   done: 'تمّ',
   reset: 'إعادة العدّ',
 } as const
+
+export function formatChapterCount(count: number): string {
+  const lastHundred = count % 100
+  if (count === 1) return 'باب واحد'
+  if (count === 2) return 'بابان'
+  if (lastHundred >= 3 && lastHundred <= 10) return `${toArabicIndic(count)} أبواب`
+  if (count > 0 && lastHundred < 3) return `${toArabicIndic(count)} باب`
+  return `${toArabicIndic(count)} بابًا`
+}
+
+export const HISN_COPY = {
+  title: 'حصن المسلم',
+  attribution: 'حصن المسلم من أذكار الكتاب والسنة، لسعيد بن علي بن وهف القحطاني',
+  hubDescription: (chapterCount: number) =>
+    `الكتاب كاملًا بتخريجه، ${formatChapterCount(chapterCount)}`,
+  searchLabel: 'ابحث في الأذكار',
+  clearSearch: 'امسح البحث',
+  noResults: 'لا توجد نتائج. جرّب كلمة أخرى من الذكر.',
+  resultCount: (count: number) => `النتائج: ${formatChapterCount(count)}`,
+  authorNotes: 'حاشية المؤلف',
+  entryNumber: (entryNumber: number) => `ذكر رقم ${toArabicIndic(entryNumber)} في الكتاب`,
+  openWithCounter: (setTitle: string) => `${setTitle} بالعدّاد`,
+} as const
